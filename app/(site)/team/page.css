@@ -455,3 +455,6 @@
 /* ════════════════
    FOOTER
 ════════════════ */
+/* The values heading (its styles used to be written inline on the element) */
+.pg-team .values-title { font-family: 'DM Serif Display', serif; font-size: clamp(1.875rem,3.5vw,2.5rem); font-weight: 400; color: var(--fg); letter-spacing: -0.03em; max-width: 500px; line-height: 1.2; }
+.pg-team .values-title em { color: var(--gold); font-style: italic; }

@@ -1,0 +1,140 @@
+-- Rolls back 20261201270000_cms_team_testimonials.sql.
+-- WARNING: deletes the cms_team and cms_testimonials tables (every leadership profile and testimonial managed in the CMS, including ones
+-- you added after installing Phase 8) and the saved Team page and testimonials-heading text, drafts and history. Copy anything you want to keep first.
+-- The website keeps working: when the tables are missing /team falls back to its built-in text and three leaders, and the homepage
+-- simply shows no testimonials block.
+begin;
+drop table if exists public.cms_testimonials;
+drop table if exists public.cms_team;
+drop function if exists cms_private.validate_team_row();
+drop function if exists cms_private.validate_testimonial_row();
+drop function if exists cms_private.validate_people(text, jsonb);
+drop function if exists cms_private.people_spec(text);
+delete from public.cms_settings where key in ('page_team', 'page_team_draft', 'page_testimonials', 'page_testimonials_draft');
+delete from public.cms_revisions where (content_type = 'cms_settings' and content_key in ('page_team', 'page_testimonials')) or content_type in ('cms_team', 'cms_testimonials');
+
+-- Back to the Phase 6 / Phase 7 versions of the shared functions
+create or replace function cms_private.validate_settings_row()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare base text := regexp_replace(new.key, '_draft$', '');
+begin
+  if base in ('site', 'navigation', 'footer', 'announcement') then
+    perform cms_private.validate_setting(base, new.value);
+    if new.key like '%\_draft' then new.is_public := false; end if;   -- a draft can never be public
+  elsif base in ('page_solutions', 'page_industries') then
+    perform cms_private.validate_catalog(base, new.value);
+    if new.key like '%\_draft' then new.is_public := false; end if;
+  end if;
+  return new;
+end;
+$$;
+
+create or replace function public.cms_publish_setting(p_key text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare v_draft jsonb; v_live jsonb;
+begin
+  perform cms_private.assert_cms_admin();
+  if p_key not in ('site', 'navigation', 'footer', 'announcement', 'page_solutions', 'page_industries') then
+    raise exception 'Unknown setting: %', p_key using errcode = '22023';
+  end if;
+  select value into v_draft from public.cms_settings where key = p_key || '_draft';
+  if v_draft is null then
+    raise exception 'There is no draft to publish.' using errcode = 'P0002';
+  end if;
+  if p_key in ('page_solutions', 'page_industries') then
+    perform cms_private.validate_catalog(p_key, v_draft);
+  else
+    perform cms_private.validate_setting(p_key, v_draft);
+  end if;
+
+  select value into v_live from public.cms_settings where key = p_key;
+  if v_live is not null then   -- keep what is being replaced, so it can be brought back
+    insert into public.cms_revisions (content_type, content_key, content, action)
+      values ('cms_settings', p_key, v_live, 'publish');
+  end if;
+
+  insert into public.cms_settings (key, value, is_public) values (p_key, v_draft, true)
+    on conflict (key) do update set value = excluded.value, is_public = true;
+  delete from public.cms_settings where key = p_key || '_draft';
+
+  insert into public.activity_log (team_member_id, action_type, related_table, related_id, detail)
+    values (auth.uid(), 'cms_publish', 'cms_settings', p_key, 'Published ' || p_key || ' settings');
+  return jsonb_build_object('key', p_key);
+end;
+$$;
+
+create or replace function public.cms_discard_setting_draft(p_key text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  perform cms_private.assert_cms_admin();
+  if p_key not in ('site', 'navigation', 'footer', 'announcement', 'page_solutions', 'page_industries') then
+    raise exception 'Unknown setting: %', p_key using errcode = '22023';
+  end if;
+  delete from public.cms_settings where key = p_key || '_draft';
+  insert into public.activity_log (team_member_id, action_type, related_table, related_id, detail)
+    values (auth.uid(), 'cms_discard', 'cms_settings', p_key, 'Discarded ' || p_key || ' draft');
+  return jsonb_build_object('key', p_key);
+end;
+$$;
+
+create or replace function cms_private.catalog_spec(p_kind text)
+returns jsonb
+language sql
+immutable
+set search_path = pg_catalog, pg_temp
+as $$
+  select case p_kind
+    when 'solution_card' then '{"t":"obj","label":"Card","fields":{"icon":{"t":"text","label":"Icon","max":8},"title":{"t":"text","label":"Title","max":120,"req":true},"summary":{"t":"text","label":"Summary","max":300,"req":true},"image":{"t":"asset","label":"Image","req":true},"image_alt":{"t":"text","label":"Image description","max":120},"badge":{"t":"text","label":"Badge","max":30}}}'::jsonb
+    when 'solution_page' then '{"t":"obj","label":"Page","fields":{"meta":{"t":"obj","label":"Search appearance","fields":{"title":{"t":"text","label":"Page title","max":120,"req":true},"description":{"t":"text","label":"Description","max":320},"og_title":{"t":"text","label":"Social title","max":120},"og_description":{"t":"text","label":"Social description","max":320}}},"head":{"t":"obj","label":"Top of page","fields":{"label":{"t":"text","label":"Small label above the heading","max":60},"title":{"t":"rich","label":"Title","max":200,"req":true},"intro":{"t":"text","label":"Introduction","max":600}}},"back_label":{"t":"text","label":"Back button text","max":40,"req":true},"types":{"t":"obj","label":"Types section","fields":{"label":{"t":"text","label":"Small label above the heading","max":60},"heading":{"t":"rich","label":"Heading","max":200},"intro":{"t":"text","label":"Introduction","max":500},"items":{"t":"list","label":"Type","min":1,"max":12,"item":{"t":"obj","label":"Type","fields":{"reverse":{"t":"bool","label":"Image on the right"},"title":{"t":"text","label":"Title","max":120,"req":true},"image":{"t":"asset","label":"Image","req":true},"image_alt":{"t":"text","label":"Image description","max":120},"description":{"t":"text","label":"Description","max":1200,"req":true},"use_cases":{"t":"rich","label":"Use cases","max":1000}}}}}},"quality":{"t":"obj","label":"Quality section","fields":{"label":{"t":"text","label":"Small label above the heading","max":60},"heading":{"t":"rich","label":"Heading","max":200},"intro":{"t":"text","label":"Introduction","max":500},"bad":{"t":"obj","label":"The weaker option","fields":{"label":{"t":"text","label":"Label","max":60},"heading":{"t":"text","label":"Heading","max":120},"items":{"t":"list","label":"Point","min":1,"max":10,"item":{"t":"text","label":"Point","max":200,"req":true}}}},"good":{"t":"obj","label":"Your standard","fields":{"label":{"t":"text","label":"Label","max":60},"heading":{"t":"text","label":"Heading","max":120},"items":{"t":"list","label":"Point","min":1,"max":10,"item":{"t":"text","label":"Point","max":200,"req":true}}}}}},"cta":{"t":"obj","label":"Enquiry section","fields":{"label":{"t":"text","label":"Small label above the heading","max":60},"heading":{"t":"rich","label":"Heading","max":200},"text":{"t":"text","label":"Text","max":500},"bullets":{"t":"list","label":"Point","min":0,"max":6,"item":{"t":"obj","label":"Point","fields":{"icon":{"t":"text","label":"Icon","max":8},"text":{"t":"text","label":"Text","max":160,"req":true},"href":{"t":"link","label":"Link address"}}}},"form_title":{"t":"text","label":"Form heading","max":80},"form_intro":{"t":"text","label":"Form introduction","max":300},"form_subject":{"t":"text","label":"Email subject line","max":120},"select_label":{"t":"text","label":"Dropdown label","max":80},"select_placeholder":{"t":"text","label":"Dropdown placeholder","max":80},"options":{"t":"list","label":"Dropdown option","min":1,"max":15,"item":{"t":"text","label":"Option","max":80,"req":true}},"brief_placeholder":{"t":"text","label":"Brief placeholder","max":160},"submit_label":{"t":"text","label":"Button text","max":40},"success_message":{"t":"text","label":"Success message","max":200},"error_message":{"t":"text","label":"Error message","max":200},"footnote":{"t":"text","label":"Small print","max":120}}}}}'::jsonb
+    when 'industry_card' then '{"t":"obj","label":"Card","fields":{"icon":{"t":"text","label":"Icon","max":8},"title":{"t":"text","label":"Title","max":120,"req":true},"summary":{"t":"text","label":"Summary","max":500,"req":true},"image":{"t":"asset","label":"Image","req":true},"image_alt":{"t":"text","label":"Image description","max":120},"tags":{"t":"list","label":"Tag","min":0,"max":3,"item":{"t":"text","label":"Tag","max":30,"req":true}},"features":{"t":"list","label":"Feature","min":0,"max":8,"item":{"t":"text","label":"Feature","max":200,"req":true}},"link":{"t":"link","label":"Link address"},"dark":{"t":"bool","label":"Dark featured style"},"cta_label":{"t":"text","label":"Button text","max":40},"show_email":{"t":"bool","label":"Show the email line"}}}'::jsonb
+    when 'industry_detail' then '{"t":"obj","label":"Detail page","fields":{"title":{"t":"text","label":"Title","max":120,"req":true},"intro":{"t":"text","label":"Introduction","max":800,"req":true},"image":{"t":"asset","label":"Image","req":true},"accent":{"t":"color","label":"Accent color","req":true},"accent_soft":{"t":"color","label":"Soft accent color","req":true},"bullets":{"t":"list","label":"Bullet","min":0,"max":8,"item":{"t":"text","label":"Bullet","max":200,"req":true}},"chips":{"t":"list","label":"Chip","min":0,"max":8,"item":{"t":"text","label":"Chip","max":40,"req":true}},"impact_title":{"t":"text","label":"Impact heading","max":160},"impact_text":{"t":"text","label":"Impact text","max":600},"pillars":{"t":"list","label":"Pillar","min":0,"max":6,"item":{"t":"obj","label":"Pillar","fields":{"heading":{"t":"text","label":"Heading","max":80,"req":true},"text":{"t":"text","label":"Text","max":400,"req":true}}}}}}'::jsonb
+    when 'page_solutions' then '{"t":"obj","label":"Solutions page","fields":{"head":{"t":"obj","label":"Top of page","fields":{"label":{"t":"text","label":"Small label above the heading","max":60},"title":{"t":"rich","label":"Title","max":200,"req":true},"intro":{"t":"text","label":"Introduction","max":600}}},"list":{"t":"obj","label":"Solutions list","fields":{"label":{"t":"text","label":"Small label above the heading","max":60},"heading":{"t":"rich","label":"Heading","max":200},"intro":{"t":"text","label":"Introduction","max":400},"card_link_label":{"t":"text","label":"Card link text","max":40}}},"quality":{"t":"obj","label":"Comparison","fields":{"label":{"t":"text","label":"Small label above the heading","max":60},"heading":{"t":"rich","label":"Heading","max":200},"intro":{"t":"text","label":"Introduction","max":500},"bad":{"t":"obj","label":"The weaker option","fields":{"label":{"t":"text","label":"Label","max":60},"heading":{"t":"text","label":"Heading","max":120},"items":{"t":"list","label":"Point","min":1,"max":10,"item":{"t":"text","label":"Point","max":200,"req":true}}}},"good":{"t":"obj","label":"Your standard","fields":{"label":{"t":"text","label":"Label","max":60},"heading":{"t":"text","label":"Heading","max":120},"items":{"t":"list","label":"Point","min":1,"max":10,"item":{"t":"text","label":"Point","max":200,"req":true}}}}}},"cta":{"t":"obj","label":"Enquiry section","fields":{"label":{"t":"text","label":"Small label above the heading","max":60},"heading":{"t":"rich","label":"Heading","max":200},"text":{"t":"text","label":"Text","max":500},"bullets":{"t":"list","label":"Point","min":0,"max":6,"item":{"t":"obj","label":"Point","fields":{"icon":{"t":"text","label":"Icon","max":8},"text":{"t":"text","label":"Text","max":160,"req":true},"href":{"t":"link","label":"Link address"}}}},"form_title":{"t":"text","label":"Form heading","max":80},"form_intro":{"t":"text","label":"Form introduction","max":300},"form_subject":{"t":"text","label":"Email subject line","max":120},"select_label":{"t":"text","label":"Dropdown label","max":80},"select_placeholder":{"t":"text","label":"Dropdown placeholder","max":80},"options":{"t":"list","label":"Dropdown option","min":1,"max":15,"item":{"t":"text","label":"Option","max":80,"req":true}},"brief_placeholder":{"t":"text","label":"Brief placeholder","max":160},"submit_label":{"t":"text","label":"Button text","max":40},"success_message":{"t":"text","label":"Success message","max":200},"error_message":{"t":"text","label":"Error message","max":200},"footnote":{"t":"text","label":"Small print","max":120}}}}}'::jsonb
+    when 'page_industries' then '{"t":"obj","label":"Industries page","fields":{"head":{"t":"obj","label":"Top of page","fields":{"label":{"t":"text","label":"Small label above the heading","max":60},"title":{"t":"rich","label":"Title","max":200,"req":true},"intro":{"t":"text","label":"Introduction","max":600}}},"stats":{"t":"list","label":"Number","min":0,"max":6,"item":{"t":"obj","label":"Number","fields":{"value":{"t":"text","label":"Figure","max":12,"req":true},"label":{"t":"text","label":"Caption","max":60,"req":true},"sub":{"t":"text","label":"Detail line","max":80}}}},"cards":{"t":"obj","label":"Industry cards","fields":{"quote_label":{"t":"text","label":"Quote button text","max":40},"more_label":{"t":"text","label":"Details button text","max":40},"email_prefix":{"t":"text","label":"Email line text","max":40},"email":{"t":"text","label":"Email address","max":120}}},"difference":{"t":"obj","label":"Comparison","fields":{"label":{"t":"text","label":"Small label above the heading","max":60},"title":{"t":"rich","label":"Heading","max":200},"intro":{"t":"text","label":"Introduction","max":500},"bad":{"t":"obj","label":"The weaker option","fields":{"label":{"t":"text","label":"Label","max":60},"heading":{"t":"text","label":"Heading","max":120},"items":{"t":"list","label":"Point","min":1,"max":10,"item":{"t":"text","label":"Point","max":200,"req":true}}}},"good":{"t":"obj","label":"Your standard","fields":{"label":{"t":"text","label":"Label","max":60},"heading":{"t":"text","label":"Heading","max":120},"items":{"t":"list","label":"Point","min":1,"max":10,"item":{"t":"text","label":"Point","max":200,"req":true}}}}}},"process":{"t":"obj","label":"How it works","fields":{"label":{"t":"text","label":"Small label above the heading","max":60},"title":{"t":"rich","label":"Heading","max":200},"steps":{"t":"list","label":"Step","min":1,"max":8,"item":{"t":"obj","label":"Step","fields":{"title":{"t":"text","label":"Title","max":80,"req":true},"body":{"t":"text","label":"Description","max":300}}}}}},"cta":{"t":"obj","label":"Enquiry section","fields":{"label":{"t":"text","label":"Small label above the heading","max":60},"heading":{"t":"rich","label":"Heading","max":200},"text":{"t":"text","label":"Text","max":500},"bullets":{"t":"list","label":"Point","min":0,"max":6,"item":{"t":"obj","label":"Point","fields":{"icon":{"t":"text","label":"Icon","max":8},"text":{"t":"text","label":"Text","max":160,"req":true},"href":{"t":"link","label":"Link address"}}}},"form_title":{"t":"text","label":"Form heading","max":80},"form_intro":{"t":"text","label":"Form introduction","max":300},"form_subject":{"t":"text","label":"Email subject line","max":120},"select_label":{"t":"text","label":"Dropdown label","max":80},"select_placeholder":{"t":"text","label":"Dropdown placeholder","max":80},"options":{"t":"list","label":"Dropdown option","min":1,"max":15,"item":{"t":"text","label":"Option","max":80,"req":true}},"brief_placeholder":{"t":"text","label":"Brief placeholder","max":160},"submit_label":{"t":"text","label":"Button text","max":40},"success_message":{"t":"text","label":"Success message","max":200},"error_message":{"t":"text","label":"Error message","max":200},"footnote":{"t":"text","label":"Small print","max":120}}},"detail":{"t":"obj","label":"Industry detail pages (shared text)","fields":{"back_label":{"t":"text","label":"Back link text","max":60},"eyebrow":{"t":"text","label":"Small label","max":40},"pillars_heading":{"t":"text","label":"Pillars heading","max":80},"why_title":{"t":"text","label":"Closing box heading","max":80},"why_text":{"t":"text","label":"Closing box text","max":400}}}}}'::jsonb
+    else null
+  end
+$$;
+
+create or replace function cms_private.touch_row()
+returns trigger
+language plpgsql
+set search_path = public, pg_temp
+as $$
+begin
+  new.updated_at := now();
+  new.updated_by := auth.uid();
+  if tg_op = 'INSERT' and tg_table_name in ('cms_pages', 'cms_jobs', 'cms_solutions', 'cms_industries', 'cms_posts') then
+    new.created_by := coalesce(new.created_by, auth.uid());
+  end if;
+  return new;
+end;
+$$;
+
+create or replace function cms_private.resolve_content_table(p_table text)
+returns text
+language sql
+immutable
+set search_path = pg_catalog, pg_temp
+as $$
+  select case p_table
+    when 'cms_pages' then 'cms_pages'
+    when 'cms_jobs'  then 'cms_jobs'
+    when 'cms_solutions' then 'cms_solutions'
+    when 'cms_industries' then 'cms_industries'
+    when 'cms_posts' then 'cms_posts'
+    else null
+  end
+$$;
+
+commit;
