@@ -649,6 +649,8 @@ body{ font-family:'Plus Jakarta Sans','Sora',sans-serif; background:var(--bg); }
   font-size:1.1rem; cursor:pointer; color:var(--fg); margin-right:.5rem; align-items:center; justify-content:center; }
 .page-title{ font-size:1.15rem; font-weight:800; line-height:1.2; }
 .page-crumb{ font-size:.74rem; color:var(--fg2); margin-top:2px; }
+#global-search-wrap{ display:none !important; }
+#role-badge{ display:none !important; }
 #global-search-wrap input{ background:var(--bg2) !important; border-color:transparent !important; border-radius:8px !important; padding:.55rem .9rem !important; }
 #global-search-wrap input:focus{ outline:none; border-color:var(--primary) !important; background:var(--card) !important; }
 .btn-logout, .bell-btn, .avatar-btn{ background:var(--card); border-radius:8px; }
@@ -971,7 +973,7 @@ tbody tr:last-child td{ border-bottom:0; }
   <div class="topbar">
     <div class="topbar-left">
       <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Menu">&#9776;</button>
-      <div><div class="page-title" id="page-title">Applications</div><div class="page-crumb" id="page-crumb">Home &rsaquo; Recruitment &rsaquo; Applications</div></div>
+      <div><div class="page-title" id="page-title">Applications</div><div class="page-crumb" id="page-crumb">Home</div></div>
     </div>
     <div id="global-search-wrap" style="flex:1; max-width:420px; margin:0 1.5rem; position:relative;">
       <input type="text" id="global-search-input" placeholder="Search applications, candidates, members…" oninput="handleGlobalSearch()" style="width:100%; background:var(--bg); border:1px solid var(--border); border-radius:var(--radius); padding:.5rem .875rem; font-family:inherit; font-size:.875rem;">
@@ -7639,7 +7641,7 @@ let mpeCurrentId = null;
     const m = PAGE_META[name]; if (!m) return;
     const t = document.getElementById('page-title'), c = document.getElementById('page-crumb');
     if (t) t.textContent = m[0];
-    if (c) c.textContent = 'Home \u203A ' + m[1] + ' \u203A ' + m[0];
+    if (c) c.textContent = 'Home';
   }
   function toggleSidebar() { document.body.classList.toggle('sb-open'); }
   // Wrap the original switchTab so every existing caller (tabs, notifications, search) keeps working.

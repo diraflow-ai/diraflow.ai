@@ -133,10 +133,8 @@ export default function AdminShell({ member, onSignOut }: { member: Member; onSi
         {native && (
           <header className="adm-top">
             <button className="adm-icon adm-menu-btn" onClick={() => setMenuOpen(o => !o)} aria-label="Menu">☰</button>
-            <div className="adm-title"><h1>{def.label}</h1><p>Home › {def.group} › {def.label}</p></div>
-            <button className="adm-search" onClick={() => viaLegacy('search')}>Search applications, candidates, members…</button>
+            <div className="adm-title"><h1>{def.label}</h1><p>Home</p></div>
             <div className="adm-top-right">
-              <span className={'adm-role ' + member.role}>{member.role}</span>
               <button className="adm-btn adm-btn-ghost" onClick={() => legacyWin(frameRef.current)?.toggleClock?.()}>🕐 {status.clock}</button>
               {status.canBreak && <button className={'adm-btn adm-btn-ghost' + (status.onBreak ? ' on' : '')} onClick={() => legacyWin(frameRef.current)?.toggleBreak?.()}>☕ {status.onBreak ? 'End break' : 'Break'}</button>}
               <button className="adm-icon" onClick={toggleTheme} aria-label="Toggle theme">{dark ? '☀️' : '🌙'}</button>
