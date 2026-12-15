@@ -26,8 +26,24 @@ export default function AdminShell({ member, onSignOut }: { member: Member; onSi
   // The frame is created once, on the first tab shown; later tab changes go through switchTab.
   const [startTab] = useState<TabId>(() => (def.native ? 'tasks' : tab));
   const [menuOpen, setMenuOpen] = useState(false);
+  const [clockTime, setClockTime] = useState('00:00:00');
+  // The original page owns the running timer; mirror it so the sidebar shows the same hours:minutes:seconds.
+  useEffect(() => {
+    const t = setInterval(() => {
+      try {
+        const txt = legacyWin(frameRef.current)?.document.getElementById('clock-status-time')?.textContent?.trim();
+        if (txt) setClockTime(txt);
+      } catch { /* frame still loading */ }
+    }, 500);
+    return () => clearInterval(t);
+  }, []);
+  const [open, setOpen] = useState<Record<string, boolean>>({ [def.group]: true });
+  // Opening a page always opens its own group.
+  useEffect(() => { setOpen(o => (o[def.group] ? o : { ...o, [def.group]: true })); }, [def.group]);
   const [dark, setDark] = useState(() => localStorage.getItem(THEME_KEY) === 'dark');
-  const [status, setStatus] = useState({ clock: 'Clock in', onBreak: false, canBreak: false, unread: 0 });
+  const [status, setStatus] = useState({ clock: 'Clock in', onBreak: false, canBreak: false, unread: 0, announce: false, avatarSrc: '', avatarText: '' });
+
+  const clockedIn = status.clock.toLowerCase().includes('out');
 
   // Visible tabs for this role.
   const groups = useMemo(() => GROUPS
@@ -83,7 +99,11 @@ export default function AdminShell({ member, onSignOut }: { member: Member; onSi
         const clock = d.querySelector('#clock-toggle-btn .btn-label')?.textContent?.trim() || 'Clock in';
         const brk = d.getElementById('break-toggle-btn') as HTMLElement | null;
         const unread = parseInt(d.getElementById('notif-badge')?.textContent || '0', 10) || 0;
-        setStatus({ clock, canBreak: !!brk && brk.style.display !== 'none', onBreak: !!brk && brk.classList.contains('active'), unread });
+        const ann = d.getElementById('announcements-admin-btn') as HTMLElement | null;
+        const av = d.getElementById('profile-avatar-btn');
+        const avatarSrc = av?.querySelector('img')?.getAttribute('src') || '';
+        const avatarText = av?.textContent?.trim() || '';
+        setStatus({ clock, canBreak: !!brk && brk.style.display !== 'none', onBreak: !!brk && brk.classList.contains('active'), unread, announce: !!ann && ann.style.display !== 'none', avatarSrc, avatarText });
       } catch { /* frame still loading */ }
     }, 1000);
     return () => clearInterval(t);
@@ -102,7 +122,7 @@ export default function AdminShell({ member, onSignOut }: { member: Member; onSi
   }
 
   /** Features that still live in the original page (profile, notifications, search) open there. */
-  function viaLegacy(fn: 'openProfileModal' | 'toggleNotifPanel' | 'search') {
+  function viaLegacy(fn: 'openProfileModal' | 'toggleNotifPanel' | 'openAnnouncementsModal' | 'search') {
     router.push('/admin/' + lastLegacyTab.current);
     setTimeout(() => {
       const w = legacyWin(frameRef.current);
@@ -116,36 +136,46 @@ export default function AdminShell({ member, onSignOut }: { member: Member; onSi
       <aside className="adm-side">
         <div className="adm-brand"><img src="/assets/logo.jpg" alt="" /><span>Diraflow</span><em>Admin</em></div>
         <nav>
-          {groups.map(({ g, items }) => (
-            <div key={g}>
-              <div className="adm-side-label">{g}</div>
-              {items.map(t => (
-                <Link key={t.id} href={'/admin/' + t.id} onClick={() => setMenuOpen(false)} className={`adm-nav nav-${t.id}` + (t.id === tab ? ' active' : '')}>{t.label}</Link>
-              ))}
-            </div>
-          ))}
+          {groups.map(({ g, items }) => {
+            const collapsible = g !== 'Overview';
+            const isOpen = !collapsible || !!open[g];
+            return (
+              <div key={g}>
+                {collapsible
+                  ? <button type="button" className="adm-side-label adm-group" aria-expanded={isOpen} onClick={() => setOpen(o => ({ ...o, [g]: !o[g] }))}>{g}</button>
+                  : <div className="adm-side-label">{g}</div>}
+                {isOpen && items.map(t => (
+                  <Link key={t.id} href={'/admin/' + t.id} onClick={() => setMenuOpen(false)} className={`adm-nav nav-${t.id}` + (t.id === tab ? ' active' : '')}>{t.label}</Link>
+                ))}
+              </div>
+            );
+          })}
         </nav>
-        <div className="adm-clock"><span className={'adm-dot' + (status.clock.toLowerCase().includes('out') ? ' on' : '')} /><span>{status.clock.toLowerCase().includes('out') ? 'Clocked in' : 'Not clocked in'}</span></div>
+        <div className={'adm-timer' + (status.onBreak ? ' brk' : clockedIn ? ' on' : '')}>
+          <span>{status.onBreak ? 'On break' : clockedIn ? 'Clocked in' : 'Not clocked in'}</span>
+          <span className="adm-timer-time">{clockTime}</span>
+        </div>
+        <button type="button" className={'adm-clockbtn' + (clockedIn ? ' on' : '')} onClick={() => legacyWin(frameRef.current)?.toggleClock?.()}>
+          <span className="adm-clockic" aria-hidden="true" />{clockedIn ? 'Clock Out' : 'Clock In'}
+        </button>
       </aside>
       <div className="adm-backdrop" onClick={() => setMenuOpen(false)} />
 
       <div className="adm-col">
-        {native && (
+        {(
           <header className="adm-top">
             <button className="adm-icon adm-menu-btn" onClick={() => setMenuOpen(o => !o)} aria-label="Menu">☰</button>
             <div className="adm-title"><h1>{def.label}</h1><p>Home</p></div>
             <div className="adm-top-right">
-              <button className="adm-btn adm-btn-ghost" onClick={() => legacyWin(frameRef.current)?.toggleClock?.()}>🕐 {status.clock}</button>
               {status.canBreak && <button className={'adm-btn adm-btn-ghost' + (status.onBreak ? ' on' : '')} onClick={() => legacyWin(frameRef.current)?.toggleBreak?.()}>☕ {status.onBreak ? 'End break' : 'Break'}</button>}
               <button className="adm-icon" onClick={toggleTheme} aria-label="Toggle theme">{dark ? '☀️' : '🌙'}</button>
               <button className="adm-icon adm-bell" onClick={() => viaLegacy('toggleNotifPanel')} aria-label="Notifications">🔔{status.unread > 0 && <b>{status.unread}</b>}</button>
-              <button className="adm-icon adm-avatar" onClick={() => viaLegacy('openProfileModal')} aria-label="My profile">{initialOf(member)}</button>
+              {status.announce && <button className="adm-icon" onClick={() => viaLegacy('openAnnouncementsModal')} aria-label="Manage announcements" title="Manage announcements">📢</button>}
+              <button className="adm-icon adm-avatar" onClick={() => viaLegacy('openProfileModal')} aria-label="My profile">{status.avatarSrc ? <img src={status.avatarSrc} alt="" /> : (status.avatarText || initialOf(member))}</button>
               <button className="adm-btn adm-btn-ghost" onClick={onSignOut}>Sign out</button>
             </div>
           </header>
         )}
-
-        {!native && <button className="adm-icon adm-fab" onClick={() => setMenuOpen(o => !o)} aria-label="Menu">☰</button>}
 
         {native && <main className="adm-main"><NativeView tab={tab} member={member} go={id => router.push('/admin/' + id)} openApp={openApp} /></main>}
 

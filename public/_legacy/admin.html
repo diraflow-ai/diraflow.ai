@@ -609,6 +609,7 @@
 [data-theme="dark"]{ --primary-dim:#3A2518; --teal-dim:#16333A; --bg:#0F1115; --bg2:#161920;
   --border:#2A2E38; --fg:#E5E7EB; --fg2:#9CA3AF; --shadow:0 1px 2px rgba(0,0,0,.4); }
 body{ font-family:'Plus Jakarta Sans','Sora',sans-serif; background:var(--bg); }
+.embed:not([data-theme="dark"]) body{ background:#fff; }
 
 /* SIDEBAR (the old tab bar) */
 .tabs-bar{
@@ -644,6 +645,8 @@ body{ font-family:'Plus Jakarta Sans','Sora',sans-serif; background:var(--bg); }
 }
 
 /* TOPBAR */
+.embed .topbar{ height:0 !important; min-height:0 !important; padding:0 !important; border:0 !important; overflow:visible; visibility:hidden; }
+.embed .topbar .notif-panel{ visibility:visible; position:fixed; top:6px; right:16px; }
 .topbar{ margin-left:var(--sbw); height:68px; padding:0 1.75rem; background:var(--card); border-bottom:1px solid var(--border); }
 .menu-toggle{ display:none; background:none; border:1px solid var(--border); border-radius:8px; width:36px; height:36px;
   font-size:1.1rem; cursor:pointer; color:var(--fg); margin-right:.5rem; align-items:center; justify-content:center; }
@@ -4351,7 +4354,7 @@ renderTalentPool();
 
     const { data: newTalent, error: insertError } = await sb.from('talent_pool').insert(talentRow).select().single();
     if (insertError) {
-      alert('Error creating Talent Pool record: ' + insertError.message);
+      alert(insertError.code === '23505' ? 'Move rejected: this person is already in the Talent Pool (same email or name). Open the Talent Pool tab and search for them.' : 'Error creating Talent Pool record: ' + insertError.message);
       if (btn) { btn.disabled = false; btn.textContent = 'Move to Talent Pool'; }
       return;
     }

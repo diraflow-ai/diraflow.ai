@@ -94,7 +94,8 @@ export default function Dashboard({ member, go, openApp }: { member: Member; go:
   const { apps, pending, kpis, myTasks, att, leaveSum, teamSum, top, now } = m;
   const nameOf = (id?: string | null) => data.team.find(t => t.id === id)?.email || 'Unassigned';
   const hour = now.getHours();
-  const greeting = (hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening') + ', ' + (member.email || '').split('@')[0];
+  const prettyName = (member.email || '').split('@')[0].split(/[._-]+/).filter(Boolean).map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+  const greeting = (hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening') + ', ' + prettyName;
 
   // ── Actions (same prompts and side effects as the original page) ──
   const patchTeam = (id: string, u: Partial<TeamRow>) => setData(d => d && ({ ...d, team: d.team.map(t => (t.id === id ? { ...t, ...u } : t)) }));

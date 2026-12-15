@@ -3,7 +3,7 @@
 export type LegacyWin = Window & {
   switchTab?: (id: string) => void; markActivity?: () => void; doLogout?: (reason?: string) => Promise<void>;
   toggleClock?: () => void; toggleBreak?: () => void; applyTheme?: (t: string) => void;
-  openProfileModal?: () => void; toggleNotifPanel?: () => void;
+  openProfileModal?: () => void; toggleNotifPanel?: () => void; openAnnouncementsModal?: () => void;
 };
 
 export function legacyWin(frame: HTMLIFrameElement | null): LegacyWin | null {
