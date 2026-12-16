@@ -313,6 +313,16 @@
   .s-interview-required { background: var(--purple-dim); color: var(--purple); }
   .s-accepted         { background: var(--green-dim);    color: var(--green); }
   .s-in-pool          { background: var(--primary-dim);  color: var(--primary); }
+  .s-live-working { background: var(--green-dim);  color: var(--green); }
+  .s-live-break   { background: var(--orange-dim); color: var(--orange); }
+  .s-live-idle    { background: var(--purple-dim); color: var(--purple); }
+  .s-live-nosig   { background: var(--red-dim);    color: var(--red); }
+  .s-live-online  { background: var(--teal-dim);   color: var(--teal); }
+  .s-live-off     { background: var(--bg2);        color: var(--fg2); }
+  .live-timer { font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+  .sess-toggle { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--primary); cursor: pointer; white-space: nowrap; }
+  .sess-breaks td { background: var(--bg); padding: .4rem 1rem .6rem; }
+  .sess-break-pill { display: inline-block; margin: .15rem .35rem .15rem 0; padding: .15rem .6rem; border-radius: 20px; background: var(--bg2); color: var(--fg2); font-size: .75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
   .s-shortlisted      { background: var(--green-dim);    color: var(--green); }
   .s-contacted        { background: var(--purple-dim);   color: var(--purple); }
   .s-assigned         { background: var(--purple-dim);   color: var(--purple2); }
@@ -1480,7 +1490,7 @@ tbody tr:last-child td{ border-bottom:0; }
         </div>
 
         <div class="filters-row">
-          <select class="filter-select" id="activity-filter-member" onchange="renderActivityStats(); renderActivityLog();"><option value="">All members</option></select>
+          <select class="filter-select" id="activity-filter-member" onchange="renderActivityStats(); renderActivityLog(); renderMainSessionLog();"><option value="">All members</option></select>
         </div>
 
         <div id="activity-loading"><span class="spinner"></span></div>
@@ -1489,7 +1499,7 @@ tbody tr:last-child td{ border-bottom:0; }
           <div class="table-wrap" style="margin-bottom:1.5rem;">
             <table>
               <thead><tr>
-                <th>Member</th><th>Status</th><th>Sessions (today)</th><th>Logged in (today)</th>
+                <th>Member</th><th>Status</th><th>Current session</th><th>Sessions (today)</th><th>Logged in (today)</th>
                 <th>Active</th><th>Idle</th><th>Break</th><th>% Active</th><th>Last login</th><th>Last logout</th>
               </tr></thead>
               <tbody id="activity-stats-tbody"></tbody>
@@ -1497,6 +1507,17 @@ tbody tr:last-child td{ border-bottom:0; }
           </div>
 
           <div class="section-header" style="margin-top:1.5rem;">
+          <h2 style="font-size:.95rem;">Session log</h2><span class="td-sub" id="session-log-count"></span>
+        </div>
+        <div class="table-wrap" style="margin-bottom:1rem;">
+          <table>
+            <thead><tr><th>Member</th><th>Login</th><th>Logout</th><th>Duration</th><th>Active</th><th>Idle</th><th>Breaks</th><th>Ended by</th><th>Device</th><th>IP address</th></tr></thead>
+            <tbody id="session-log-tbody"></tbody>
+          </table>
+        </div>
+        <div style="text-align:center; padding:0 0 1.5rem;"><button class="btn-secondary" id="session-log-more" onclick="sessionLogMore('session-log')" style="display:none;">Load more</button></div>
+
+        <div class="section-header" style="margin-top:1.5rem;">
           <h2 style="font-size:.95rem;">Reviewer performance</h2>
           <select class="filter-select" id="leaderboard-period" onchange="renderLeaderboard()">
             <option value="week">This week</option>
@@ -1613,6 +1634,15 @@ tbody tr:last-child td{ border-bottom:0; }
             <div id="sessions-range-snapshot" style="margin-top:1rem;"></div>
           </div>
         </div>
+
+        <div class="section-header"><h2 style="font-size:.95rem;">Session log</h2><span class="td-sub" id="member-session-log-count"></span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Login</th><th>Logout</th><th>Duration</th><th>Active</th><th>Idle</th><th>Breaks</th><th>Ended by</th><th>Device</th><th>IP address</th></tr></thead>
+            <tbody id="member-session-log-tbody"></tbody>
+          </table>
+        </div>
+        <div style="text-align:center; padding:1rem 0 1.5rem;"><button class="btn-secondary" id="member-session-log-more" onclick="sessionLogMore('member-session-log')" style="display:none;">Load more</button></div>
 
         <div class="section-header"><h2 style="font-size:.95rem;">Activity history</h2></div>
         <div class="table-wrap">
@@ -2925,7 +2955,7 @@ async function exportInsightsPDF() {
       if (!loadedTabs.applications) loadApplications(); else renderAssignApps();
       if (allTeamMembers.length === 0) loadTeamMembersForDropdowns();
     }
-    if (name === 'activity') { if (!loadedTabs.activity) loadActivity(); else { renderActivityStats(); renderActivityLog(); } }
+    if (name === 'activity') { if (!loadedTabs.activity) loadActivity(); else { renderActivityStats(); renderActivityLog(); renderMainSessionLog(); refreshActivityLive(); } }
     if (name === 'security') { if (!loadedTabs.security) loadSecurityCenter(); }
     if (name === 'leave') { if (!loadedTabs.leave) loadLeaveRequests(); else renderLeaveRequests(); }
     if (name === 'calendar') { if (!loadedTabs.calendar) loadCalendarData(); else renderCalendarGrid(); }
@@ -6174,9 +6204,10 @@ let mpeCurrentId = null;
 
     if (allTeamMembers.length === 0) await loadTeamMembersForDropdowns();
 
-    const [sessionsRes, logRes] = await Promise.all([
+    const [sessionsRes, logRes, breaksRes] = await Promise.all([
       sb.from('activity_sessions').select('*').order('login_at', { ascending: false }),
-      sb.from('activity_log').select('*').order('created_at', { ascending: false }).limit(100)
+      sb.from('activity_log').select('*').order('created_at', { ascending: false }).limit(100),
+      sb.from('activity_breaks').select('*').order('start_at', { ascending: false }).limit(1000)
     ]);
 
     document.getElementById('activity-loading').style.display = 'none';
@@ -6187,6 +6218,8 @@ let mpeCurrentId = null;
 
     allActivitySessions = sessionsRes.data || [];
     allActivityLog = logRes.data || [];
+    allActivityBreaks = breaksRes.data || [];
+    noteIdleHints();
     loadedTabs.activity = true;
 
     const sel = document.getElementById('activity-filter-member');
@@ -6198,6 +6231,7 @@ let mpeCurrentId = null;
     renderActivityLog();
     renderLeaderboard();
     renderWorkforceAnalytics();
+    renderMainSessionLog();
   }
 
   function fmtDuration(totalSeconds) {
@@ -6207,13 +6241,206 @@ let mpeCurrentId = null;
     return `${h}h ${m}m`;
   }
 
+  // ══════════════════════ ACTIVITY — LIVE STATUS + SESSION LOG ══════════════════════
+  let allActivityBreaks = [];
+  const NOSIGNAL_MS = 3 * 60 * 1000;        // heartbeat is every 30s; 3 quiet minutes = no signal (same rule as the stale-session cleaner)
+  const activityIdleHint = new Map();       // session id -> true when its latest heartbeats counted idle time
+  const activityPrevCounters = new Map();   // session id -> { active, idle } seen at the previous refresh
+  const sessionBreaksOpen = new Set();      // session ids whose break list is expanded
+  const SESSION_LOG = {};                   // per-table state: { sessions, withMember, shown }
+  const END_REASONS = {
+    manual:           ['Signed out',               's-live-off'],
+    manual_clock_out: ['Clocked out',              's-accepted'],
+    inactivity:       ['Auto sign-out (inactive)', 's-live-break'],
+    stale_disconnect: ['Lost connection',          's-live-nosig'],
+    day_rollover:     ['Closed at day end',        's-live-idle'],
+    tab_closed:       ['Tab closed',               's-live-off'],
+    disabled:         ['Account disabled',         's-live-nosig']
+  };
+
+  function mergeById(list, rows) {
+    const idx = new Map(list.map((x, i) => [x.id, i]));
+    (rows || []).forEach(r => { if (idx.has(r.id)) list[idx.get(r.id)] = r; else list.unshift(r); });
+  }
+  function sessionBeatMs(s) { return new Date(s.last_heartbeat_at || s.login_at).getTime(); }
+  // Open = no logout yet, or heartbeats kept arriving after the cleaner closed it (the tab had been asleep).
+  function isSessionOpen(s) {
+    if (!s.logout_at) return true;
+    return sessionBeatMs(s) - new Date(s.logout_at).getTime() > 60 * 1000;
+  }
+  function fmtAgo(ms) {
+    const s = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+    if (s < 10) return 'just now';
+    if (s < 60) return s + 's ago';
+    if (s < 3600) return Math.floor(s / 60) + 'm ago';
+    if (s < 86400) return Math.floor(s / 3600) + 'h ago';
+    return Math.floor(s / 86400) + 'd ago';
+  }
+  function fmtClockTime(iso) {
+    return dayKey(iso) === todayKey()
+      ? new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+      : fmtDateTime(iso);
+  }
+  function memberLastSeenMs(memberId) {
+    return allActivitySessions.filter(s => s.team_member_id === memberId)
+      .reduce((mx, s) => Math.max(mx, sessionBeatMs(s), s.logout_at ? new Date(s.logout_at).getTime() : 0), 0);
+  }
+  // Idle can't be read from one heartbeat, so compare with the previous refresh: did active or idle time grow?
+  function noteIdleHints() {
+    allActivitySessions.filter(isSessionOpen).forEach(s => {
+      const prev = activityPrevCounters.get(s.id);
+      if (prev) {
+        if ((s.active_seconds || 0) > prev.active) activityIdleHint.set(s.id, false);
+        else if ((s.idle_seconds || 0) > prev.idle) activityIdleHint.set(s.id, true);
+      }
+      activityPrevCounters.set(s.id, { active: s.active_seconds || 0, idle: s.idle_seconds || 0 });
+    });
+  }
+  function memberLiveState(memberId, now = Date.now()) {
+    const open = allActivitySessions
+      .filter(s => s.team_member_id === memberId && isSessionOpen(s))
+      .sort((a, b) => sessionBeatMs(b) - sessionBeatMs(a))[0];
+    if (!open) {
+      const signedIn = typeof onlineMemberIds !== 'undefined' && onlineMemberIds.has(memberId);
+      return signedIn
+        ? { key: 'signedin', label: 'Signed in', cls: 's-live-online', on: false, rank: 4, session: null }
+        : { key: 'offline',  label: 'Offline',   cls: 's-live-off',    on: false, rank: 5, session: null };
+    }
+    const beat = sessionBeatMs(open);
+    if (now - beat > NOSIGNAL_MS) return { key: 'nosignal', label: 'No signal', cls: 's-live-nosig', on: false, rank: 3, session: open, beat };
+    if (allActivityBreaks.some(b => b.session_id === open.id && !b.end_at)) return { key: 'break', label: 'On break', cls: 's-live-break', on: true, rank: 2, session: open, beat };
+    if (activityIdleHint.get(open.id)) return { key: 'idle', label: 'Idle', cls: 's-live-idle', on: true, rank: 1, session: open, beat };
+    return { key: 'working', label: 'Working', cls: 's-live-working', on: true, rank: 0, session: open, beat };
+  }
+  function compareLiveRank(a, b) {
+    return memberLiveState(a.id).rank - memberLiveState(b.id).rank || (a.email || '').localeCompare(b.email || '');
+  }
+  // The "Status" and "Current session" cells of one member row.
+  function liveCells(m, live) {
+    const seen = live.session ? live.beat : memberLastSeenMs(m.id);
+    const sub = live.session ? 'seen ' + fmtAgo(live.beat)
+      : live.key === 'signedin' ? 'not clocked in'
+      : seen ? 'last seen ' + fmtAgo(seen) : 'never clocked in';
+    let current = '<td class="td-sub">—</td>';
+    if (live.session) {
+      const since = new Date(live.session.login_at).getTime();
+      const until = live.key === 'nosignal' ? live.beat : 0;
+      current = `<td><div class="td-sub">Since ${fmtClockTime(live.session.login_at)}</div><div class="live-timer" data-since="${since}" data-until="${until}">${fmtClock(((until || Date.now()) - since) / 1000)}</div></td>`;
+    }
+    return `<td><span class="status-badge ${live.cls}">${live.label}</span><div class="td-sub" style="margin-top:.25rem;">${sub}</div></td>${current}`;
+  }
+  function tickLiveTimers() {
+    document.querySelectorAll('.live-timer').forEach(el => {
+      const since = +el.dataset.since, until = +el.dataset.until;
+      el.textContent = fmtClock(((until || Date.now()) - since) / 1000);
+    });
+  }
+  // Pulls today's sessions/breaks (and anything still open) every 20s while the Activity list is on screen.
+  async function refreshActivityLive() {
+    const panel = document.getElementById('panel-activity'), list = document.getElementById('activity-list-view');
+    if (!panel || !list || !panel.classList.contains('active') || list.style.display === 'none' || !loadedTabs.activity) return;
+    const d = new Date(); d.setHours(0, 0, 0, 0);
+    const iso = d.toISOString();
+    const [s, b] = await Promise.all([
+      sb.from('activity_sessions').select('*').or(`logout_at.is.null,logout_at.gte.${iso},login_at.gte.${iso},last_heartbeat_at.gte.${iso}`),
+      sb.from('activity_breaks').select('*').or(`end_at.is.null,end_at.gte.${iso},start_at.gte.${iso}`)
+    ]);
+    if (s.error || b.error) return;
+    mergeById(allActivitySessions, s.data);
+    mergeById(allActivityBreaks, b.data);
+    noteIdleHints();
+    renderActivityStats();
+    renderMainSessionLog();
+  }
+  setInterval(refreshActivityLive, 20000);
+  setInterval(tickLiveTimers, 1000);
+
+  function endReasonLabel(s) {
+    if (isSessionOpen(s)) return Date.now() - sessionBeatMs(s) < NOSIGNAL_MS ? 'Active now' : 'No signal';
+    const r = END_REASONS[s.logout_reason];
+    return r ? r[0] : (s.logout_reason ? String(s.logout_reason).replace(/_/g, ' ') : '—');
+  }
+  function endReasonBadge(s) {
+    if (isSessionOpen(s)) {
+      const live = Date.now() - sessionBeatMs(s) < NOSIGNAL_MS;
+      return `<span class="status-badge ${live ? 's-live-working' : 's-live-nosig'}">${live ? 'Active now' : 'No signal'}</span>`;
+    }
+    const r = END_REASONS[s.logout_reason];
+    return r ? `<span class="status-badge ${r[1]}">${r[0]}</span>` : `<span class="td-sub">${esc(endReasonLabel(s))}</span>`;
+  }
+  function sessionLogRowHtml(s, withMember) {
+    const now = Date.now(), open = isSessionOpen(s), beat = sessionBeatMs(s);
+    const live = open && now - beat < NOSIGNAL_MS;
+    const loginMs = new Date(s.login_at).getTime();
+    const endMs = !open ? new Date(s.logout_at).getTime() : (live ? now : beat);
+    const breaks = allActivityBreaks.filter(b => b.session_id === s.id).sort((a, b) => new Date(a.start_at) - new Date(b.start_at));
+    const member = withMember ? allTeamMembers.find(m => m.id === s.team_member_id) : null;
+    const expanded = sessionBreaksOpen.has(s.id);
+    const breakCell = breaks.length
+      ? `<button type="button" class="sess-toggle" onclick="toggleSessionBreaks('${s.id}', this)">${expanded ? '▾' : '▸'} ${breaks.length} · ${fmtDuration(s.break_seconds)}</button>`
+      : '<span class="td-sub">—</span>';
+    const breakRow = breaks.length
+      ? `<tr class="sess-breaks" style="${expanded ? '' : 'display:none;'}"><td colspan="${withMember ? 10 : 9}">` + breaks.map(b => {
+          const bs = new Date(b.start_at).getTime(), be = b.end_at ? new Date(b.end_at).getTime() : null;
+          return `<span class="sess-break-pill">${fmtClockTime(b.start_at)} → ${be ? fmtClockTime(b.end_at) : 'ongoing'} · ${fmtClock(((be || now) - bs) / 1000)}</span>`;
+        }).join('') + '</td></tr>'
+      : '';
+    return `<tr>
+        ${withMember ? `<td class="td-name"><span class="row-avatar">${memberAvatarContent(member)}</span>${esc(member ? member.email : 'Unknown')}</td>` : ''}
+        <td class="td-sub">${fmtDateTime(s.login_at)}</td>
+        <td class="td-sub">${open ? (live ? 'Still active' : '—') : fmtDateTime(s.logout_at)}</td>
+        <td>${fmtClock((endMs - loginMs) / 1000)}</td>
+        <td>${fmtDuration(s.active_seconds)}</td>
+        <td>${fmtDuration(s.idle_seconds)}</td>
+        <td>${breakCell}</td>
+        <td>${endReasonBadge(s)}</td>
+        <td class="td-sub">${esc(parseUserAgent(s.user_agent))}</td>
+        <td class="td-sub" style="word-break:break-all;">${esc(s.ip_address || '—')}</td>
+      </tr>${breakRow}`;
+  }
+  function renderSessionLog(prefix, sessions, withMember, resetShown) {
+    const st = SESSION_LOG[prefix] || (SESSION_LOG[prefix] = { shown: 25 });
+    st.sessions = sessions; st.withMember = withMember;
+    if (resetShown) st.shown = 25;
+    const tbody = document.getElementById(prefix + '-tbody');
+    if (!tbody) return;
+    const rows = sessions.slice(0, st.shown);
+    tbody.innerHTML = rows.length
+      ? rows.map(s => sessionLogRowHtml(s, withMember)).join('')
+      : `<tr><td colspan="${withMember ? 10 : 9}" style="text-align:center;color:var(--fg2);padding:2rem;">No sessions recorded.</td></tr>`;
+    const more = document.getElementById(prefix + '-more');
+    if (more) more.style.display = sessions.length > st.shown ? 'inline-block' : 'none';
+    const count = document.getElementById(prefix + '-count');
+    if (count) count.textContent = sessions.length ? `Showing ${Math.min(st.shown, sessions.length)} of ${sessions.length}` : '';
+  }
+  function sessionLogMore(prefix) {
+    const st = SESSION_LOG[prefix]; if (!st) return;
+    st.shown += 25;
+    renderSessionLog(prefix, st.sessions, st.withMember);
+  }
+  function toggleSessionBreaks(id, btn) {
+    const row = btn.closest('tr').nextElementSibling;
+    if (!row || !row.classList.contains('sess-breaks')) return;
+    const open = row.style.display === 'none';
+    row.style.display = open ? '' : 'none';
+    if (open) sessionBreaksOpen.add(id); else sessionBreaksOpen.delete(id);
+    btn.textContent = btn.textContent.replace(/^[▸▾]/, open ? '▾' : '▸');
+  }
+  function renderMainSessionLog() {
+    const f = document.getElementById('activity-filter-member');
+    const id = f ? f.value : '';
+    const list = (id ? allActivitySessions.filter(s => s.team_member_id === id) : allActivitySessions.slice())
+      .sort((a, b) => new Date(b.login_at) - new Date(a.login_at));
+    renderSessionLog('session-log', list, true);
+  }
+
   function renderActivityStats() {
     const memberFilter = document.getElementById('activity-filter-member').value;
     const tbody = document.getElementById('activity-stats-tbody');
     const members = memberFilter ? allTeamMembers.filter(m => m.id === memberFilter) : allTeamMembers;
     const today = todayKey();
 
-    tbody.innerHTML = members.map(m => {
+    tbody.innerHTML = members.slice().sort(compareLiveRank).map(m => {
       const allSessions = allActivitySessions.filter(s => s.team_member_id === m.id);
       // Summary table always reflects today only — resets automatically at midnight.
       const todaySessions = allSessions.filter(s => dayKey(s.login_at) === today);
@@ -6229,7 +6456,8 @@ let mpeCurrentId = null;
       const lastLogin = allSessions.length ? allSessions.reduce((a,b) => new Date(a.login_at) > new Date(b.login_at) ? a : b) : null;
       const loggedOutSessions = allSessions.filter(s => s.logout_at);
       const lastLogout = loggedOutSessions.length ? loggedOutSessions.reduce((a,b) => new Date(a.logout_at) > new Date(b.logout_at) ? a : b) : null;
-      const isOnline = typeof onlineMemberIds !== 'undefined' && onlineMemberIds.has(m.id);
+      const live = memberLiveState(m.id);
+      const isOnline = live.on;
 
       return `
         <tr class="clickable" onclick="openActivityMemberPanel('${m.id}')">
@@ -6238,7 +6466,7 @@ let mpeCurrentId = null;
             ${isOnline ? '<span title="Online now" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-left:.4rem;margin-right:.3rem;"></span>' : ''}
             ${esc(m.email)}
           </td>
-          <td>${isOnline ? '<span class="status-badge s-accepted">Online</span>' : '<span class="status-badge s-inactive">Offline</span>'}</td>
+          ${liveCells(m, live)}
           <td>${todaySessions.length}</td>
           <td>${fmtDuration(totalSec)}</td>
           <td>${fmtDuration(activeSec)}</td>
@@ -6246,7 +6474,7 @@ let mpeCurrentId = null;
           <td>${fmtDuration(breakSec)}</td>
           <td>${pctActive}%</td>
           <td class="td-sub">${lastLogin ? fmtDateTime(lastLogin.login_at) : '—'}</td>
-          <td class="td-sub">${lastLogout ? fmtDateTime(lastLogout.logout_at) : (allSessions.some(s=>!s.logout_at) ? 'Active session' : '—')}</td>
+          <td class="td-sub">${live.session && live.key !== 'nosignal' ? 'Active session' : (lastLogout ? fmtDateTime(lastLogout.logout_at) : '—')}</td>
         </tr>`;
     }).join('');
   }
@@ -6287,16 +6515,18 @@ let mpeCurrentId = null;
     document.getElementById('activity-member-avatar').innerHTML = memberAvatarContent(member);
     document.getElementById('activity-member-subline').textContent = member.role;
 
-    const [sessionsRes, logRes, shiftsRes] = await Promise.all([
+    const [sessionsRes, logRes, shiftsRes, breaksRes] = await Promise.all([
       sb.from('activity_sessions').select('*').eq('team_member_id', memberId).order('login_at', { ascending: false }),
       sb.from('activity_log').select('*').eq('team_member_id', memberId).order('created_at', { ascending: false }).limit(500),
-      sb.from('shifts').select('*').eq('team_member_id', memberId)
+      sb.from('shifts').select('*').eq('team_member_id', memberId),
+      sb.from('activity_breaks').select('*').eq('team_member_id', memberId)
     ]);
     if (sessionsRes.error) { alert('Error loading sessions: ' + sessionsRes.error.message); return; }
     if (logRes.error) { alert('Error loading activity: ' + logRes.error.message); return; }
 
     currentActivityMemberSessions = sessionsRes.data || [];
     currentActivityMemberLog = logRes.data || [];
+    mergeById(allActivityBreaks, breaksRes.data);
     currentMemberShifts = [0,0,0,0,0,0,0];
     currentMemberShiftStarts = ['','','','','','',''];
     (shiftsRes.data || []).forEach(s => {
@@ -6368,6 +6598,7 @@ let mpeCurrentId = null;
 
     renderActivityMemberCharts(period, sessionsInPeriod, logInPeriod);
     renderActivityMemberSessions(currentActivityMemberSessions);
+    renderSessionLog('member-session-log', sessionsInPeriod.slice().sort((a, b) => new Date(b.login_at) - new Date(a.login_at)), false, true);
 
     const tbody = document.getElementById('activity-member-log-tbody');
     tbody.innerHTML = logInPeriod.length ? logInPeriod.map(a => `
@@ -6414,14 +6645,14 @@ let mpeCurrentId = null;
     const sessions = currentActivityMemberSessions.filter(s => new Date(s.login_at) >= start)
       .sort((a,b) => new Date(a.login_at) - new Date(b.login_at));
 
-    const cols = ['login_at','logout_at','duration_hours','active_hours','idle_hours','break_hours','device','ip_address'];
+    const cols = ['login_at','logout_at','duration_hours','active_hours','idle_hours','break_hours','device','ip_address','ended_by','break_count'];
     const rows = sessions.map(s => {
       const totalSec = (s.active_seconds||0) + (s.idle_seconds||0) + (s.break_seconds||0);
       return [
         s.login_at, s.logout_at || 'still active',
         (totalSec/3600).toFixed(2), ((s.active_seconds||0)/3600).toFixed(2),
         ((s.idle_seconds||0)/3600).toFixed(2), ((s.break_seconds||0)/3600).toFixed(2),
-        parseUserAgent(s.user_agent), s.ip_address || ''
+        parseUserAgent(s.user_agent), s.ip_address || '', endReasonLabel(s), allActivityBreaks.filter(b => b.session_id === s.id).length
       ];
     });
     const csv = [cols.join(',')].concat(rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(','))).join('\n');
@@ -6947,15 +7178,34 @@ let mpeCurrentId = null;
     updateClockToggleButtonUI();
   }
 
+  let clockBusy = false;
   async function toggleClock() {
-    if (!currentActivitySessionId) await clockIn();
-    else await clockOut();
+    if (clockBusy) return;            // ignore a second click while the first is still working
+    clockBusy = true;
+    try {
+      if (!currentActivitySessionId) await clockIn();
+      else await clockOut();
+    } finally { clockBusy = false; }
   }
 
   async function clockIn() {
-    const { data, error } = await sb.from('activity_sessions')
+    let { data, error } = await sb.from('activity_sessions')
       .insert({ team_member_id: currentUser.id })
       .select().single();
+    if (error && error.code === '23505') {
+      // This person already has an open session: a second click, a second tab, or an old one that never closed.
+      const { data: open } = await sb.from('activity_sessions').select('*')
+        .eq('team_member_id', currentUser.id).is('logout_at', null).order('login_at', { ascending: false });
+      const beat = s => new Date(s.last_heartbeat_at || s.login_at).getTime();
+      const live = (open || []).find(s => Date.now() - beat(s) < 3 * 60 * 1000);
+      for (const s of (open || []).filter(x => x !== live)) {
+        const endedAt = new Date(beat(s)).toISOString();
+        await sb.from('activity_breaks').update({ end_at: endedAt }).eq('session_id', s.id).is('end_at', null);
+        await sb.from('activity_sessions').update({ logout_at: endedAt, logout_reason: 'stale_disconnect' }).eq('id', s.id);
+      }
+      if (live) { localStorage.setItem(ACTIVITY_SESSION_ID_KEY, live.id); await checkAndResumeTodaySession(); return; }
+      ({ data, error } = await sb.from('activity_sessions').insert({ team_member_id: currentUser.id }).select().single());
+    }
     if (error) { alert('Could not clock in: ' + error.message); return; }
 
     currentActivitySessionId = data.id;
