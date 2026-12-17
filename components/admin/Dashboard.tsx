@@ -18,6 +18,7 @@ const TALENT_COL: Record<string, string> = { 'In pool': '#0F4C5C', Shortlisted: 
 
 const cap = (s?: string | null) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
 const initialsOf = (name?: string | null) => { const p = String(name || '?').trim().split(/\s+/); return ((p[0] || '')[0] || '?').toUpperCase() + ((p[1] || '')[0] || '').toUpperCase(); };
+const avatarOf = (m?: { email?: string; avatar_url?: string | null } | null) => (m?.avatar_url ? <img src={m.avatar_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : initialsOf(m?.email || '?'));
 const fmtDateTime = (iso?: string | null) => (iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
 const fmtDateShort = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '—');
 
@@ -179,7 +180,7 @@ export default function Dashboard({ member, go, openApp }: { member: Member; go:
     <Card title="Late arrivals today" right={<span className={'dash-chip ' + (att.lateToday.length ? 'warn' : 'neutral')} style={{ margin: 0 }}>{att.hasStartTimes ? att.lateToday.length : '—'}</span>}>
       {att.lateToday.length ? att.lateToday.slice(0, 5).map(l => { const t = data.team.find(x => x.id === l.member_id); return (
         <div className="dash-row" key={l.member_id} style={{ cursor: 'default' }}>
-          <span className="row-avatar">{initialsOf(t?.email || '?')}</span>
+          <span className="row-avatar">{avatarOf(t)}</span>
           <div className="dr-main"><div className="dr-name">{t?.email || 'Member'}</div><div className="dr-sub">{cap(t?.role)} · in at {new Date(l.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</div></div>
           <span className="dash-chip warn" style={{ margin: 0 }}>+{l.minutes} min</span>
         </div>); }) : <div className="dash-empty">{lateEmpty}</div>}
@@ -283,13 +284,13 @@ export default function Dashboard({ member, go, openApp }: { member: Member; go:
             {approvalCount ? [
               ...pendingMembers.map(t => (
                 <div className="dash-row" key={'m' + t.id} style={{ cursor: 'default' }}>
-                  <span className="row-avatar">{initialsOf(t.email)}</span>
+                  <span className="row-avatar">{avatarOf(t)}</span>
                   <div className="dr-main"><div className="dr-name">{t.email}</div><div className="dr-sub">Account request · {t.role}</div></div>
                   <div className="dash-actions"><button className="dash-btn ok" onClick={() => onApproveMember(t)}>Approve</button><button className="dash-btn" onClick={() => onRejectMember(t)}>Decline</button></div>
                 </div>)),
               ...pendingLeave.map(r => { const who = data.team.find(t => t.id === r.team_member_id); return (
                 <div className="dash-row" key={'l' + r.id} style={{ cursor: 'default' }}>
-                  <span className="row-avatar">{initialsOf(who?.email || '?')}</span>
+                  <span className="row-avatar">{avatarOf(who)}</span>
                   <div className="dr-main"><div className="dr-name">{who?.email || 'Member'}</div><div className="dr-sub">{r.leave_type} · {fmtDateShort(r.start_date)} – {fmtDateShort(r.end_date)}</div></div>
                   <div className="dash-actions"><button className="dash-btn ok" onClick={() => onLeave(r.id, 'Approved')}>Approve</button><button className="dash-btn" onClick={() => onLeave(r.id, 'Rejected')}>Decline</button></div>
                 </div>); }),

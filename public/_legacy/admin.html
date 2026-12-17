@@ -322,6 +322,14 @@
   .live-timer { font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
   .sess-toggle { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--primary); cursor: pointer; white-space: nowrap; }
   .sess-breaks td { background: var(--bg); padding: .4rem 1rem .6rem; }
+  .act-range { display: inline-flex; align-items: center; gap: .4rem; }
+  .act-range input[type=date], .act-search { padding: .5rem .7rem; border: 1px solid var(--border); border-radius: 8px; background: var(--card, var(--bg)); color: var(--fg); font: inherit; font-size: .8125rem; }
+  .act-search { min-width: 220px; }
+  th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
+  th.sortable:hover { color: var(--fg); }
+  .sort-ind { display: inline-block; min-width: .9em; margin-left: .25rem; font-size: .7em; color: var(--primary); }
+  .totals-row td { font-weight: 800; background: var(--bg2); border-top: 2px solid var(--border); font-variant-numeric: tabular-nums; }
+  .act-type { display: inline-block; padding: .1rem .55rem; border-radius: 20px; background: var(--bg2); color: var(--fg2); font-size: .7rem; font-weight: 700; white-space: nowrap; }
   .sess-break-pill { display: inline-block; margin: .15rem .35rem .15rem 0; padding: .15rem .6rem; border-radius: 20px; background: var(--bg2); color: var(--fg2); font-size: .75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
   .s-shortlisted      { background: var(--green-dim);    color: var(--green); }
   .s-contacted        { background: var(--purple-dim);   color: var(--purple); }
@@ -1490,19 +1498,48 @@ tbody tr:last-child td{ border-bottom:0; }
         </div>
 
         <div class="filters-row">
-          <select class="filter-select" id="activity-filter-member" onchange="renderActivityStats(); renderActivityLog(); renderMainSessionLog();"><option value="">All members</option></select>
+          <select class="filter-select" id="activity-filter-member" onchange="activityFiltersChanged()"><option value="">All members</option></select>
+          <select class="filter-select" id="activity-range" onchange="activityFiltersChanged()">
+            <option value="today">Today</option>
+            <option value="yesterday">Yesterday</option>
+            <option value="7d">Last 7 days</option>
+            <option value="30d">Last 30 days</option>
+            <option value="month">This month</option>
+            <option value="custom">Custom range…</option>
+          </select>
+          <span class="act-range" id="activity-range-custom" style="display:none;">
+            <input type="date" id="activity-range-from" onchange="activityFiltersChanged()">
+            <span class="td-sub">to</span>
+            <input type="date" id="activity-range-to" onchange="activityFiltersChanged()">
+          </span>
         </div>
 
         <div id="activity-loading"><span class="spinner"></span></div>
         <div id="activity-content" style="display:none;">
-          <div class="section-header"><h2 style="font-size:.95rem;">Time & performance summary</h2></div>
+          <div class="section-header">
+            <h2 style="font-size:.95rem;">Time & performance summary <span class="td-sub" id="activity-range-label" style="font-weight:600;"></span></h2>
+            <span style="display:flex;gap:.5rem;flex-wrap:wrap;">
+              <button class="btn-secondary" onclick="exportActivitySummary()">⬇ Summary CSV</button>
+              <button class="btn-secondary" onclick="exportActivitySessions()">⬇ Sessions CSV</button>
+            </span>
+          </div>
           <div class="table-wrap" style="margin-bottom:1.5rem;">
             <table>
               <thead><tr>
-                <th>Member</th><th>Status</th><th>Current session</th><th>Sessions (today)</th><th>Logged in (today)</th>
-                <th>Active</th><th>Idle</th><th>Break</th><th>% Active</th><th>Last login</th><th>Last logout</th>
+                <th class="sortable" data-sort="member" onclick="sortActivity('member')">Member<span class="sort-ind"></span></th>
+                <th class="sortable" data-sort="status" onclick="sortActivity('status')">Status<span class="sort-ind"></span></th>
+                <th>Current session</th>
+                <th class="sortable" data-sort="count" onclick="sortActivity('count')">Sessions<span class="sort-ind"></span></th>
+                <th class="sortable" data-sort="total" onclick="sortActivity('total')">Logged in<span class="sort-ind"></span></th>
+                <th class="sortable" data-sort="active" onclick="sortActivity('active')">Active<span class="sort-ind"></span></th>
+                <th class="sortable" data-sort="idle" onclick="sortActivity('idle')">Idle<span class="sort-ind"></span></th>
+                <th class="sortable" data-sort="brk" onclick="sortActivity('brk')">Break<span class="sort-ind"></span></th>
+                <th class="sortable" data-sort="pct" onclick="sortActivity('pct')">% Active<span class="sort-ind"></span></th>
+                <th class="sortable" data-sort="lastLogin" onclick="sortActivity('lastLogin')">Last login<span class="sort-ind"></span></th>
+                <th>Last logout</th>
               </tr></thead>
               <tbody id="activity-stats-tbody"></tbody>
+              <tfoot id="activity-stats-tfoot"></tfoot>
             </table>
           </div>
 
@@ -1543,11 +1580,19 @@ tbody tr:last-child td{ border-bottom:0; }
 
        
 
-        <div class="section-header"><h2 style="font-size:.95rem;">Recent activity</h2></div>
+        <div class="section-header">
+          <h2 style="font-size:.95rem;">Recent activity <span class="td-sub" id="activity-log-count" style="font-weight:600;"></span></h2>
+        </div>
+        <div class="filters-row">
+          <select class="filter-select" id="activity-filter-type" onchange="renderActivityLog()"><option value="">All action types</option></select>
+          <input type="search" class="act-search" id="activity-log-search" placeholder="Search activity…" oninput="activityLogSearchChanged()">
+          <span class="td-sub">Follows the member and date range above.</span>
+        </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Member</th><th>Action</th><th>When</th></tr></thead>
+            <thead><tr><th>Member</th><th>Type</th><th>Action</th><th>When</th></tr></thead>
             <tbody id="activity-log-tbody"></tbody>
+            <tfoot><tr><td colspan="4" style="text-align:center;padding:.75rem;"><button class="btn-secondary" id="activity-log-more" onclick="activityLogMore()" style="display:none;">Load more</button></td></tr></tfoot>
           </table>
         </div>
       </div>
@@ -3411,7 +3456,7 @@ async function exportInsightsPDF() {
   // Make sure we have a lightweight roster of reviewers/admins for dropdowns,
   // even on a session where the Members tab itself hasn't been opened yet.
   async function loadTeamMembersForDropdowns() {
-    const { data, error } = await sb.from('team_members').select('id,email,role,active,notif_email,notif_inapp,manager_id,department,employment_type,timezone,certificates,permissions').eq('active', true);
+    const { data, error } = await sb.from('team_members').select('id,email,role,active,avatar_url,notif_email,notif_inapp,manager_id,department,employment_type,timezone,certificates,permissions').eq('active', true);
     if (!error && data) allTeamMembers = data;
   }
 
@@ -6219,6 +6264,7 @@ let mpeCurrentId = null;
     allActivitySessions = sessionsRes.data || [];
     allActivityLog = logRes.data || [];
     allActivityBreaks = breaksRes.data || [];
+    ACTLOG.key = null;      // Refresh always reloads Recent activity
     noteIdleHints();
     loadedTabs.activity = true;
 
@@ -6348,6 +6394,7 @@ let mpeCurrentId = null;
     if (s.error || b.error) return;
     mergeById(allActivitySessions, s.data);
     mergeById(allActivityBreaks, b.data);
+    if (ACTLOG.rows.length <= 50 && !ACTLOG.busy) loadActivityLog(false);   // keep the first page of Recent activity live
     noteIdleHints();
     renderActivityStats();
     renderMainSessionLog();
@@ -6429,12 +6476,189 @@ let mpeCurrentId = null;
   function renderMainSessionLog() {
     const f = document.getElementById('activity-filter-member');
     const id = f ? f.value : '';
-    const list = (id ? allActivitySessions.filter(s => s.team_member_id === id) : allActivitySessions.slice())
+    const list = sessionsInRange(id ? allActivitySessions.filter(s => s.team_member_id === id) : allActivitySessions.slice(), activityRange())
       .sort((a, b) => new Date(b.login_at) - new Date(a.login_at));
     renderSessionLog('session-log', list, true);
   }
 
+  // ══════════════════════ ACTIVITY — DATE RANGE, SORTING, TOTALS, EXPORT ══════════════════════
+  let activitySort = { key: null, dir: 1 };   // key null = default order (live status first, then email)
+
+  function activityAddDays(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }   // calendar days, safe across clock changes
+  function activityParseDay(v) { const [y, m, d] = v.split('-').map(Number); return new Date(y, m - 1, d); }
+  // The range picked in the filter row: { key, start, end (exclusive), label }
+  function activityRange() {
+    const sel = document.getElementById('activity-range');
+    const key = sel ? sel.value : 'today';
+    const n = new Date();
+    const t0 = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+    let start = t0, end = activityAddDays(t0, 1);
+    if (key === 'yesterday') { start = activityAddDays(t0, -1); end = t0; }
+    else if (key === '7d') start = activityAddDays(t0, -6);
+    else if (key === '30d') start = activityAddDays(t0, -29);
+    else if (key === 'month') start = new Date(t0.getFullYear(), t0.getMonth(), 1);
+    else if (key === 'custom') {
+      const f = document.getElementById('activity-range-from').value, t = document.getElementById('activity-range-to').value;
+      let a = f ? activityParseDay(f) : new Date(2000, 0, 1), b = t ? activityParseDay(t) : t0;
+      if (a > b) { const x = a; a = b; b = x; }
+      start = a; end = activityAddDays(b, 1);
+    }
+    const last = activityAddDays(end, -1);
+    const fmt = d => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    const label = key === 'today' ? 'Today' : key === 'yesterday' ? 'Yesterday'
+      : (start.getTime() === last.getTime() ? fmt(start) : fmt(start) + ' – ' + fmt(last));
+    return { key, start, end, label };
+  }
+  function sessionsInRange(list, r) {
+    const a = r.start.getTime(), b = r.end.getTime();
+    return list.filter(s => { const t = new Date(s.login_at).getTime(); return t >= a && t < b; });
+  }
+  function activityFiltersChanged() {
+    const custom = document.getElementById('activity-range').value === 'custom';
+    document.getElementById('activity-range-custom').style.display = custom ? 'inline-flex' : 'none';
+    if (custom) {
+      const f = document.getElementById('activity-range-from'), t = document.getElementById('activity-range-to');
+      if (!f.value && !t.value) { const n = new Date(); t.value = dayKey(n); f.value = dayKey(activityAddDays(n, -6)); }
+    }
+    renderActivityStats(); renderActivityLog(); renderMainSessionLog();
+  }
+
+  // One row of numbers per member for the chosen range (also used by the CSV export).
+  function activityRows(r) {
+    const id = document.getElementById('activity-filter-member').value;
+    const members = id ? allTeamMembers.filter(m => m.id === id) : allTeamMembers;
+    return members.map(m => {
+      const all = allActivitySessions.filter(s => s.team_member_id === m.id);
+      const inR = sessionsInRange(all, r);
+      const sum = k => inR.reduce((t, s) => t + (s[k] || 0), 0);
+      const active = sum('active_seconds'), idle = sum('idle_seconds'), brk = sum('break_seconds');
+      const total = active + idle + brk;
+      // Last login/logout stay historical (most recent ever), so someone who is quiet in this range doesn't show blank.
+      const lastLogin = all.length ? all.reduce((a, b) => new Date(a.login_at) > new Date(b.login_at) ? a : b) : null;
+      const out = all.filter(s => s.logout_at);
+      const lastLogout = out.length ? out.reduce((a, b) => new Date(a.logout_at) > new Date(b.logout_at) ? a : b) : null;
+      return { m, live: memberLiveState(m.id), count: inR.length, active, idle, brk, total,
+               pct: total > 0 ? Math.round(active / total * 100) : 0,
+               lastLogin, lastLoginMs: lastLogin ? new Date(lastLogin.login_at).getTime() : 0, lastLogout };
+    });
+  }
+  function sortedActivityRows(r) {
+    const rows = activityRows(r), k = activitySort.key, dir = activitySort.dir;
+    return rows.sort((a, b) => {
+      if (!k || k === 'status') return (k ? dir : 1) * compareLiveRank(a.m, b.m);
+      if (k === 'member') return dir * (a.m.email || '').localeCompare(b.m.email || '');
+      const f = k === 'lastLogin' ? 'lastLoginMs' : k;
+      return dir * (a[f] - b[f]) || (a.m.email || '').localeCompare(b.m.email || '');
+    });
+  }
+  function sortActivity(key) {
+    if (activitySort.key === key) activitySort.dir = -activitySort.dir;
+    else activitySort = { key, dir: key === 'member' ? 1 : (key === 'status' ? 1 : -1) };   // numbers start high-to-low
+    renderActivityStats();
+  }
+
   function renderActivityStats() {
+    const tbody = document.getElementById('activity-stats-tbody');
+    const tfoot = document.getElementById('activity-stats-tfoot');
+    const r = activityRange();
+    const rows = sortedActivityRows(r);
+
+    const lab = document.getElementById('activity-range-label'); if (lab) lab.textContent = '· ' + r.label;
+    document.querySelectorAll('#activity-list-view th[data-sort]').forEach(th => {
+      const ind = th.querySelector('.sort-ind');
+      if (ind) ind.textContent = th.dataset.sort === activitySort.key ? (activitySort.dir > 0 ? '▲' : '▼') : '';
+    });
+
+    tbody.innerHTML = rows.length ? rows.map(x => {
+      const m = x.m, live = x.live;
+      return `
+        <tr class="clickable" onclick="openActivityMemberPanel('${m.id}')">
+          <td class="td-name">
+            <span class="row-avatar">${memberAvatarContent(m)}</span>
+            ${live.on ? '<span title="Online now" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-left:.4rem;margin-right:.3rem;"></span>' : ''}
+            ${esc(m.email)}
+          </td>
+          ${liveCells(m, live)}
+          <td>${x.count}</td>
+          <td>${fmtDuration(x.total)}</td>
+          <td>${fmtDuration(x.active)}</td>
+          <td>${fmtDuration(x.idle)}</td>
+          <td>${fmtDuration(x.brk)}</td>
+          <td>${x.pct}%</td>
+          <td class="td-sub">${x.lastLogin ? fmtDateTime(x.lastLogin.login_at) : '—'}</td>
+          <td class="td-sub">${live.session && live.key !== 'nosignal' ? 'Active session' : (x.lastLogout ? fmtDateTime(x.lastLogout.logout_at) : '—')}</td>
+        </tr>`;
+    }).join('') : '<tr><td colspan="11" style="text-align:center;color:var(--fg2);padding:2rem;">No members to show.</td></tr>';
+
+    if (tfoot) {
+      if (!rows.length) { tfoot.innerHTML = ''; return; }
+      const t = k => rows.reduce((s, x) => s + x[k], 0);
+      const total = t('total'), active = t('active');
+      const liveNow = rows.filter(x => x.live.on).length;
+      tfoot.innerHTML = `
+        <tr class="totals-row">
+          <td>Total · ${rows.length} member${rows.length === 1 ? '' : 's'}</td>
+          <td>${liveNow} live now</td>
+          <td></td>
+          <td>${t('count')}</td>
+          <td>${fmtDuration(total)}</td>
+          <td>${fmtDuration(active)}</td>
+          <td>${fmtDuration(t('idle'))}</td>
+          <td>${fmtDuration(t('brk'))}</td>
+          <td>${total > 0 ? Math.round(active / total * 100) : 0}%</td>
+          <td></td><td></td>
+        </tr>`;
+    }
+  }
+
+  // CSV download. Cells that start with = + - @ are prefixed so a spreadsheet can't run them as a formula.
+  function activityDownloadCsv(name, cols, rows) {
+    const cell = c => {
+      let v = String(c == null ? '' : c);
+      if (/^[=+\-@\t\r]/.test(v)) v = "'" + v;
+      return '"' + v.replace(/"/g, '""') + '"';
+    };
+    const csv = '\ufeff' + [cols.join(',')].concat(rows.map(r => r.map(cell).join(','))).join('\r\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  function activityFileTag(r) {
+    const first = dayKey(r.start), last = dayKey(activityAddDays(r.end, -1));
+    return first === last ? first : first + '_to_' + last;
+  }
+  const hrs2 = sec => ((sec || 0) / 3600).toFixed(2);
+  function exportActivitySummary() {
+    const r = activityRange();
+    const cols = ['member', 'status', 'sessions', 'logged_in_hours', 'active_hours', 'idle_hours', 'break_hours', 'percent_active', 'last_login', 'last_logout'];
+    const rows = sortedActivityRows(r).map(x => [
+      x.m.email, x.live.label, x.count, hrs2(x.total), hrs2(x.active), hrs2(x.idle), hrs2(x.brk), x.pct,
+      x.lastLogin ? x.lastLogin.login_at : '', x.lastLogout ? x.lastLogout.logout_at : ''
+    ]);
+    activityDownloadCsv('activity-summary-' + activityFileTag(r) + '.csv', cols, rows);
+  }
+  function exportActivitySessions() {
+    const r = activityRange();
+    const id = document.getElementById('activity-filter-member').value;
+    const list = sessionsInRange(id ? allActivitySessions.filter(s => s.team_member_id === id) : allActivitySessions.slice(), r)
+      .sort((a, b) => new Date(a.login_at) - new Date(b.login_at));
+    const cols = ['member', 'login_at', 'logout_at', 'duration_hours', 'active_hours', 'idle_hours', 'break_hours', 'break_count', 'ended_by', 'device', 'ip_address'];
+    const rows = list.map(s => {
+      const m = allTeamMembers.find(x => x.id === s.team_member_id);
+      const total = (s.active_seconds || 0) + (s.idle_seconds || 0) + (s.break_seconds || 0);
+      return [
+        m ? m.email : 'Unknown', s.login_at, isSessionOpen(s) ? 'still active' : s.logout_at,
+        hrs2(total), hrs2(s.active_seconds), hrs2(s.idle_seconds), hrs2(s.break_seconds),
+        allActivityBreaks.filter(b => b.session_id === s.id).length, endReasonLabel(s), parseUserAgent(s.user_agent), s.ip_address || ''
+      ];
+    });
+    activityDownloadCsv('activity-sessions-' + activityFileTag(r) + '.csv', cols, rows);
+  }
+
+  // The previous summary renderer (today only). Nothing calls it any more; safe to delete.
+  function renderActivityStatsClassic() {
     const memberFilter = document.getElementById('activity-filter-member').value;
     const tbody = document.getElementById('activity-stats-tbody');
     const members = memberFilter ? allTeamMembers.filter(m => m.id === memberFilter) : allTeamMembers;
@@ -6479,7 +6703,107 @@ let mpeCurrentId = null;
     }).join('');
   }
 
+  // ══════════════════════ ACTIVITY — RECENT ACTIVITY (filters, search, load more) ══════════════════════
+  const ACTLOG = { rows: [], total: 0, key: null, seq: 0, busy: false, error: null, types: [], typesLoaded: false, timer: null };
+  const ACTION_LABELS = {
+    clock_in: 'Clock in', clock_out: 'Clock out', break_started: 'Break started', break_ended: 'Break ended',
+    member_approved: 'Member approved', member_deleted: 'Member deleted', role_change: 'Role change', force_logout: 'Forced sign-out',
+    moved_to_talent_pool: 'Moved to Talent Pool', created_from_application: 'Talent Pool added', review: 'Review', comment: 'Comment',
+    task_created: 'Task created', project_created: 'Project created', project_status_change: 'Project status',
+    leave_requested: 'Leave requested', leave_approved: 'Leave approved', document_uploaded: 'Document uploaded',
+    cms_edit: 'Website edit', cms_create: 'Website create', cms_delete: 'Website delete', cms_upload: 'Website upload',
+    cms_publish: 'Website publish', cms_discard: 'Website discard'
+  };
+  function actionLabel(t) {
+    if (ACTION_LABELS[t]) return ACTION_LABELS[t];
+    const s = String(t || 'unknown').replace(/_/g, ' ');
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+  function actLogFilters() {
+    const r = activityRange();
+    const memberId = document.getElementById('activity-filter-member').value;
+    const type = document.getElementById('activity-filter-type').value;
+    const q = document.getElementById('activity-log-search').value.trim();
+    return { r, memberId, type, q, key: [r.start.getTime(), r.end.getTime(), memberId, type, q].join('|') };
+  }
+  // Adds any action types we haven't seen yet to the dropdown, keeping the current choice.
+  function addActionTypes(list) {
+    let changed = false;
+    (list || []).forEach(t => { if (t && !ACTLOG.types.includes(t)) { ACTLOG.types.push(t); changed = true; } });
+    if (!changed) return;
+    const sel = document.getElementById('activity-filter-type'); if (!sel) return;
+    const cur = sel.value;
+    ACTLOG.types.sort((a, b) => actionLabel(a).localeCompare(actionLabel(b)));
+    sel.innerHTML = '<option value="">All action types</option>' +
+      ACTLOG.types.map(t => `<option value="${esc(t)}" ${t === cur ? 'selected' : ''}>${esc(actionLabel(t))}</option>`).join('');
+  }
+  async function loadActionTypes() {
+    if (ACTLOG.typesLoaded) return;
+    ACTLOG.typesLoaded = true;
+    const res = await sb.from('activity_log').select('action_type').order('created_at', { ascending: false }).limit(5000);
+    if (res.error) { ACTLOG.typesLoaded = false; return; }
+    addActionTypes((res.data || []).map(x => x.action_type));
+  }
+  async function loadActivityLog(append) {
+    const f = actLogFilters();
+    if (append) { if (ACTLOG.busy || ACTLOG.key !== f.key) return; ACTLOG.busy = true; }
+    else ACTLOG.key = f.key;
+    const seq = ++ACTLOG.seq;
+    const from = append ? ACTLOG.rows.length : 0;
+    let qb = sb.from('activity_log').select('*', { count: 'exact' })
+      .gte('created_at', f.r.start.toISOString()).lt('created_at', f.r.end.toISOString())
+      .order('created_at', { ascending: false }).range(from, from + 49);
+    if (f.memberId) qb = qb.eq('team_member_id', f.memberId);
+    if (f.type) qb = qb.eq('action_type', f.type);
+    if (f.q) {
+      const safe = f.q.replace(/[,()*%\\"]/g, ' ').trim();
+      if (safe) qb = qb.or(`detail.ilike.*${safe}*,action_type.ilike.*${safe}*`);
+    }
+    let res;
+    try { res = await qb; } finally { if (append) ACTLOG.busy = false; }
+    if (seq !== ACTLOG.seq) return;            // a newer request started while this one was running
+    if (res.error) { console.error(res.error); ACTLOG.error = res.error.message; drawActivityLog(); return; }
+    ACTLOG.error = null;
+    ACTLOG.rows = append ? ACTLOG.rows.concat(res.data || []) : (res.data || []);
+    ACTLOG.total = res.count == null ? ACTLOG.rows.length : res.count;
+    addActionTypes(ACTLOG.rows.map(x => x.action_type));
+    drawActivityLog();
+  }
+  function drawActivityLog() {
+    const tbody = document.getElementById('activity-log-tbody');
+    if (!tbody) return;
+    tbody.innerHTML = ACTLOG.error
+      ? `<tr><td colspan="4" style="text-align:center;color:var(--red);padding:2rem;">Could not load activity: ${esc(ACTLOG.error)}</td></tr>`
+      : ACTLOG.rows.length ? ACTLOG.rows.map(a => {
+          const member = allTeamMembers.find(m => m.id === a.team_member_id);
+          return `
+        <tr>
+          <td>${esc(member ? member.email : 'Unknown')}</td>
+          <td><span class="act-type">${esc(actionLabel(a.action_type))}</span></td>
+          <td>${esc(a.detail || actionLabel(a.action_type))}</td>
+          <td class="td-sub">${fmtDateTime(a.created_at)}</td>
+        </tr>`;
+        }).join('')
+      : '<tr><td colspan="4" style="text-align:center;color:var(--fg2);padding:2rem;">No activity matches these filters.</td></tr>';
+    const more = document.getElementById('activity-log-more');
+    if (more) more.style.display = !ACTLOG.error && ACTLOG.rows.length < ACTLOG.total ? 'inline-block' : 'none';
+    const count = document.getElementById('activity-log-count');
+    if (count) count.textContent = !ACTLOG.error && ACTLOG.total ? `· Showing ${ACTLOG.rows.length} of ${ACTLOG.total}` : '';
+  }
+  function activityLogMore() { loadActivityLog(true); }
+  function activityLogSearchChanged() {
+    clearTimeout(ACTLOG.timer);
+    ACTLOG.timer = setTimeout(renderActivityLog, 300);
+  }
+  // Entry point used everywhere: reloads only when a filter changed (or after Refresh).
   function renderActivityLog() {
+    loadActionTypes();
+    if (ACTLOG.key === actLogFilters().key) { drawActivityLog(); return; }
+    loadActivityLog(false);
+  }
+
+  // The previous 100-row renderer. Nothing calls it any more; safe to delete.
+  function renderActivityLogClassic() {
     const memberFilter = document.getElementById('activity-filter-member').value;
     const tbody = document.getElementById('activity-log-tbody');
     const rows = memberFilter ? allActivityLog.filter(a => a.team_member_id === memberFilter) : allActivityLog;
@@ -7669,7 +7993,7 @@ let mpeCurrentId = null;
     if (admin) {
       const pm = allTeamMembers.filter(m => m.request_status === 'pending').map(m => `
         <div class="dash-row" style="cursor:default;">
-          <span class="row-avatar">${initialsOf(m.email)}</span>
+          <span class="row-avatar">${memberAvatarContent(m)}</span>
           <div class="dr-main"><div class="dr-name">${esc(m.email)}</div><div class="dr-sub">Account request · ${esc(m.role)}</div></div>
           <div class="dash-actions"><button class="dash-btn ok" onclick="dashApproveMember('${m.id}')">Approve</button><button class="dash-btn" onclick="dashRejectMember('${m.id}')">Decline</button></div>
         </div>`);
@@ -7677,7 +8001,7 @@ let mpeCurrentId = null;
         const who = allTeamMembers.find(m => m.id === r.team_member_id);
         return `
         <div class="dash-row" style="cursor:default;">
-          <span class="row-avatar">${initialsOf(who ? who.email : '?')}</span>
+          <span class="row-avatar">${memberAvatarContent(who)}</span>
           <div class="dr-main"><div class="dr-name">${esc(who ? who.email : 'Member')}</div><div class="dr-sub">${esc(r.leave_type)} · ${fmtDateShort(r.start_date)} – ${fmtDateShort(r.end_date)}</div></div>
           <div class="dash-actions"><button class="dash-btn ok" onclick="dashLeave('${r.id}','Approved')">Approve</button><button class="dash-btn" onclick="dashLeave('${r.id}','Rejected')">Decline</button></div>
         </div>`;
@@ -7745,7 +8069,7 @@ let mpeCurrentId = null;
       const m = allTeamMembers.find(x => x.id === l.member_id) || {};
       return `
         <div class="dash-row" style="cursor:default;">
-          <span class="row-avatar">${initialsOf(m.email || '?')}</span>
+          <span class="row-avatar">${memberAvatarContent(m)}</span>
           <div class="dr-main"><div class="dr-name">${esc(m.email || 'Member')}</div><div class="dr-sub">${esc(cap(m.role))} · in at ${new Date(l.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</div></div>
           <span class="dash-chip warn" style="margin:0;">+${l.minutes} min</span>
         </div>`;

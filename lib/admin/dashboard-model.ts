@@ -4,7 +4,7 @@
 
 export const LATE_GRACE_MIN = 15;
 
-export type Member = { id: string; email?: string; role?: string; active?: boolean; request_status?: string | null; created_at?: string | null; employment_type?: string | null };
+export type Member = { id: string; email?: string; role?: string; active?: boolean; request_status?: string | null; created_at?: string | null; employment_type?: string | null; avatar_url?: string | null };
 export type Shift = { team_member_id: string; day_of_week: number; expected_hours: number | string | null; start_time?: string | null };
 export type Session = { team_member_id: string; login_at: string; active_seconds?: number | null; idle_seconds?: number | null; break_seconds?: number | null };
 export type Leave = { id: string | number; team_member_id: string; leave_type?: string | null; status: string; start_date: string; end_date: string };

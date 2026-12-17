@@ -23,7 +23,7 @@ export async function fetchDashboardData(sb: SupabaseClient, me: Me): Promise<Da
   const since = new Date(Date.now() - 7 * 86400000).toISOString();
   const teamQ = me.role === 'admin'
     ? sb.from('team_members').select('*').order('created_at', { ascending: false })
-    : sb.from('team_members').select('id,email,role,active,employment_type,created_at').eq('active', true);
+    : sb.from('team_members').select('id,email,role,active,employment_type,created_at,avatar_url').eq('active', true);
   const [team, apps, talent, leave, tasks, sessions, events, shifts] = await Promise.all([
     get<TeamRow>('team', teamQ),
     get<App>('applications', sb.from('applications').select('*').order('submitted_at', { ascending: false })),
