@@ -33,6 +33,11 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+    // Vercel preview deployments (anything that is not the production site) are never indexed, so copies of the site on
+    // *.vercel.app addresses cannot compete with the real one in search results.
+    ...(process.env.VERCEL_ENV && process.env.VERCEL_ENV !== 'production'
+      ? [{ source: '/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] }]
+      : []),
     {
       // Internal back-office: never indexed, never cached by browsers/CDNs/proxies.
       source: '/admin/:path*',

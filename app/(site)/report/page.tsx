@@ -1,11 +1,9 @@
-import type { Metadata } from 'next';
 import ReportForm from '@/components/ReportForm';
 import { CSS } from './legacy';
+import { routeMetadata } from '@/lib/cms/seo';
 
-export const metadata: Metadata = {
-  "title": "Speak Up — Diraflow",
-  "description": "Diraflow's confidential whistleblowing and speak-up portal. Report concerns about ethics, safety, misconduct, or policy violations securely and anonymously."
-};
+// Title, description and sharing details come from Admin → Website → SEO, with the built-in text as the fallback.
+export const generateMetadata = () => routeMetadata('report');
 
 export default function Page() {
   return (

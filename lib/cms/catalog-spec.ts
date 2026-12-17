@@ -2,6 +2,7 @@
 // The same SPEC is written into the database migration (generated from this file), so the website, the admin forms
 // and the database all enforce identical rules. Pure module (no framework imports).
 import { validateWithSpec, type SpecNode } from './homepage-spec';
+import { SEO_ROUTE_KEYS, type RouteKey } from './seo-routes';
 
 /** Names that already belong to real pages. A new solution page cannot use one. */
 export const RESERVED_SLUGS = [
@@ -51,6 +52,9 @@ export type IndustriesPageDoc = {
   detail: { back_label: string; eyebrow: string; pillars_heading: string; why_title: string; why_text: string };
 };
 
+export type SeoRouteDoc = { title: string; description: string; og_image: string; noindex: boolean };
+/** Search and sharing details for the fixed pages (Admin → Website → SEO). Blank fields use the built-in text of each page. */
+export type SeoSiteDoc = { defaults: { og_image: string }; routes: Record<RouteKey, SeoRouteDoc> };
 export type TeamPageDoc = {
   head: { label: string; title: string; intro: string };
   mission: { label: string; title: string; paragraphs: string[]; stats: { value: string; label: string }[] };
@@ -93,6 +97,15 @@ const formCta = (): SpecNode => obj('Enquiry section', {
   success_message: text('Success message', 200), error_message: text('Error message', 200), footnote: text('Small print', 120),
 });
 
+// Added in Phase 9.
+const SEO_ROUTE_SPEC: SpecNode = obj('Page', {
+  title: text('Page title', 120), description: text('Description', 320), og_image: asset('Share image'), noindex: { t: 'bool', label: 'Hide from search engines' },
+});
+const SEO_SITE_SPEC: SpecNode = obj('Search and sharing', {
+  defaults: obj('Site-wide defaults', { og_image: asset('Default share image') }),
+  routes: obj('Pages', Object.fromEntries(SEO_ROUTE_KEYS.map(k => [k, SEO_ROUTE_SPEC]))),
+});
+
 // Added in Phase 8.
 const PAGE_TEAM_SPEC: SpecNode = obj('Team page', {
   head: obj('Top of page', { label: sectionLabel, title: rich('Title', 200, true), intro: text('Introduction', 500) }),
@@ -113,7 +126,7 @@ const PAGE_TEAM_SPEC: SpecNode = obj('Team page', {
 });
 const PAGE_TESTIMONIALS_SPEC: SpecNode = obj('Testimonials section', { label: sectionLabel, title: rich('Heading', 200, true), intro: text('Introduction', 400) });
 
-export const CATALOG_SPEC: Record<'solution_card' | 'solution_page' | 'industry_card' | 'industry_detail' | 'page_solutions' | 'page_industries' | 'page_team' | 'page_testimonials', SpecNode> = {
+export const CATALOG_SPEC: Record<'solution_card' | 'solution_page' | 'industry_card' | 'industry_detail' | 'page_solutions' | 'page_industries' | 'page_team' | 'page_testimonials' | 'seo_site', SpecNode> = {
   solution_card: obj('Card', {
     icon: text('Icon', 8), title: text('Title', 120, true), summary: text('Summary', 300, true), image: asset('Image', true), image_alt: text('Image description', 120), badge: text('Badge', 30),
   }),
@@ -161,6 +174,7 @@ export const CATALOG_SPEC: Record<'solution_card' | 'solution_page' | 'industry_
   }),
   page_team: PAGE_TEAM_SPEC,
   page_testimonials: PAGE_TESTIMONIALS_SPEC,
+  seo_site: SEO_SITE_SPEC,
 };
 
 /** Rules for one row of the two Phase 8 lists (leadership profiles and testimonials). */
@@ -171,9 +185,9 @@ export const PEOPLE_SPEC: Record<'team_member' | 'testimonial', SpecNode> = {
 export const validatePeople = (kind: keyof typeof PEOPLE_SPEC, v: unknown) => validateWithSpec(PEOPLE_SPEC[kind], v);
 
 export type CatalogKind = keyof typeof CATALOG_SPEC;
-export const PAGE_DOC_KEYS = ['page_solutions', 'page_industries', 'page_team', 'page_testimonials'] as const;
+export const PAGE_DOC_KEYS = ['page_solutions', 'page_industries', 'page_team', 'page_testimonials', 'seo_site'] as const;
 export type PageDocKey = (typeof PAGE_DOC_KEYS)[number];
-export const PAGE_DOC_LABEL: Record<PageDocKey, string> = { page_solutions: 'Solutions page', page_industries: 'Industries page', page_team: 'Team page', page_testimonials: 'Testimonials section' };
+export const PAGE_DOC_LABEL: Record<PageDocKey, string> = { page_solutions: 'Solutions page', page_industries: 'Industries page', page_team: 'Team page', page_testimonials: 'Testimonials section', seo_site: 'Search and sharing' };
 export const draftDocKey = (k: PageDocKey) => `${k}_draft`;
 
 export const validateCatalog = (kind: CatalogKind, v: unknown) => validateWithSpec(CATALOG_SPEC[kind], v);

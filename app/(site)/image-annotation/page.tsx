@@ -1,16 +1,10 @@
-import type { Metadata } from 'next';
 import { FormspreeForm, FormSubmit, FormMessage } from '@/components/forms';
 import './page.css';
 import Link from 'next/link';
+import { routeMetadata } from '@/lib/cms/seo';
 
-export const metadata: Metadata = {
-  "title": "Image Annotation — Diraflow",
-  "description": "Precision image annotation services for AI training — bounding boxes, segmentation, 3D cuboids, keypoints, and OCR with expert annotators.",
-  "openGraph": {
-    "title": "Image Annotation — Diraflow",
-    "type": "website"
-  }
-};
+// Title, description and sharing details come from Admin → Website → SEO, with the built-in text as the fallback.
+export const generateMetadata = () => routeMetadata('image-annotation');
 
 export default function Page() {
   return (

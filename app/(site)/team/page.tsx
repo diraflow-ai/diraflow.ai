@@ -1,13 +1,11 @@
-import type { Metadata } from 'next';
 import './page.css';
 import Link from 'next/link';
 import Rich from '@/components/Rich';
 import { getTeamPage } from '@/lib/cms/team';
+import { routeMetadata } from '@/lib/cms/seo';
 
-export const metadata: Metadata = {
-  "title": "Company — Diraflow",
-  "description": "Meet the team behind Diraflow — building premium training data for frontier AI."
-};
+// Title, description and sharing details come from Admin → Website → SEO, with the built-in text as the fallback.
+export const generateMetadata = () => routeMetadata('team');
 
 // The text and the leadership cards come from Admin → Website → Team (with built-in fallbacks). Publishing refreshes this
 // page immediately; this is the safety net, and how scheduled profiles go live.

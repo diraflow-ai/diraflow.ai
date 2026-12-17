@@ -146,3 +146,24 @@ textarea.cms-input{ height:auto; padding:.65rem .75rem; line-height:1.55; resize
 .cms-edit-table th, .cms-edit-table td{ padding:.25rem; min-width:120px; vertical-align:top; }
 .cms-edit-table .cms-input{ width:100%; }
 .cms-body-preview{ margin-top:.75rem; padding:1.25rem; border:1px solid var(--border); border-radius:var(--radius); background:#f7f6f2; max-height:70vh; overflow:auto; }
+
+/* ── SEO and overview (Phase 9) ── */
+.cms-snippet{ border:1px solid var(--border); border-radius:var(--radius); background:var(--card); padding:.75rem 1rem; margin:.25rem 0 1rem; max-width:640px; }
+.cms-snippet-url{ font-size:.78rem; color:#188038; }
+.cms-snippet-title{ font-size:1.1rem; color:#1a0dab; line-height:1.3; margin:.1rem 0; }
+.cms-snippet-desc{ font-size:.85rem; color:var(--fg2); line-height:1.5; }
+[data-theme="dark"] .cms-snippet-title{ color:#8ab4f8; } [data-theme="dark"] .cms-snippet-url{ color:#81c995; }
+.cms-seo-sum{ display:flex; flex-wrap:wrap; gap:.5rem 1.25rem; align-items:center; margin:.25rem 0 1rem; font-size:.9rem; }
+.cms-sum-ok{ color:#15803d; } .cms-sum-warn{ color:#b45309; } .cms-sum-bad{ color:#b91c1c; }
+.cms-seo-title{ font-weight:600; }
+.cms-issues{ list-style:none; margin:0; padding:0; font-size:.84rem; }
+.cms-issues li{ margin:.15rem 0; } .cms-issues b{ display:inline-block; width:1.1rem; text-align:center; }
+.cms-issue-problem{ color:#b91c1c; } .cms-issue-warning{ color:#b45309; } .cms-issue-info{ color:var(--fg2); }
+.cms-ov-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:.9rem; margin:.5rem 0 1.5rem; }
+.cms-ov-card{ border:1px solid var(--border); border-radius:var(--radius); background:var(--card); padding:.9rem 1rem; }
+.cms-ov-card h3{ margin:0 0 .35rem; font-size:.82rem; color:var(--fg2); font-weight:700; text-transform:uppercase; letter-spacing:.05em; }
+.cms-ov-big{ font-size:1.7rem; font-weight:700; line-height:1.1; }
+.cms-ov-sub{ font-size:.8rem; color:var(--fg2); margin-top:.25rem; }
+.cms-ov-list{ list-style:none; margin:0; padding:0; font-size:.88rem; } .cms-ov-list li{ padding:.4rem 0; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; gap:1rem; } .cms-ov-list li:last-child{ border-bottom:0; }
+.cms-ov-two{ display:grid; grid-template-columns:1fr 1fr; gap:1.25rem; } @media (max-width:900px){ .cms-ov-two{ grid-template-columns:1fr; } }
+.cms-ov-h{ font-size:1.05rem; margin:1.25rem 0 .5rem; } .cms-ov-h3{ font-size:.9rem; margin:1rem 0 .35rem; color:var(--fg2); }

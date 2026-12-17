@@ -7,6 +7,8 @@ import IndustriesManager from './cms/IndustriesManager';
 import PagesManager from './cms/PagesManager';
 import SolutionsManager from './cms/SolutionsManager';
 import BlogManager from './cms/BlogManager';
+import OverviewManager from './cms/OverviewManager';
+import SeoManager from './cms/SeoManager';
 import { TeamManager, TestimonialsManager } from './cms/PeopleManager';
 import JobsManager from './cms/JobsManager';
 import SiteSettingsManager from './cms/SiteSettingsManager';
@@ -20,6 +22,8 @@ export function NativeView({ tab, member, go, openApp }: { tab: TabId; member: M
     case 'solutions': return <SolutionsManager />;
     case 'industries': return <IndustriesManager />;
     case 'pages': return <PagesManager />;
+    case 'overview': return <OverviewManager />;
+    case 'seo': return <SeoManager />;
     case 'blog': return <BlogManager />;
     case 'team': return <TeamManager />;
     case 'testimonials': return <TestimonialsManager />;

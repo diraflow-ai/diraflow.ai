@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { CATALOG_SPEC, PEOPLE_SPEC } from './catalog-spec';
 import { PAGE_SEO_SPEC, PAGE_SPEC_DRAFT, PAGE_SPEC_LIVE } from './page-spec';
 import { PAGES_DEFAULT } from './pages-defaults';
+import { SEO_SITE_DEFAULT } from './catalog-defaults';
 import { PAGE_TEAM_DEFAULT, PAGE_TESTIMONIALS_DEFAULT, TEAM_DEFAULT } from './catalog-defaults';
 import { INDUSTRIES_DEFAULT, PAGE_INDUSTRIES_DEFAULT, PAGE_SOLUTIONS_DEFAULT, SOLUTIONS_DEFAULT } from './catalog-defaults';
 import { HOMEPAGE_DEFAULTS } from './homepage-defaults';
@@ -20,6 +21,7 @@ const dir = join(process.cwd(), 'supabase', 'migrations');
 const sql = (name: string) => { const p = join(dir, name); return existsSync(p) ? readFileSync(p, 'utf8') : null; };
 /** The same escaping the generators use when they write JSON into a SQL string literal. */
 // The kinds of content the Phase 6 migrations know about (later phases add their own kinds in their own migrations).
+const PHASE8A_KINDS = [...(['solution_card', 'solution_page', 'industry_card', 'industry_detail', 'page_solutions', 'page_industries'] as const), 'page_team', 'page_testimonials'] as const;
 const PHASE6_KINDS = ['solution_card', 'solution_page', 'industry_card', 'industry_detail', 'page_solutions', 'page_industries'] as const;
 const lit = (v: unknown) => JSON.stringify(v).replace(/'/g, "''");
 
@@ -61,7 +63,7 @@ test('Phase 7 migration (blog) embeds the current rules and content', t => {
 
 test('Phase 8 migration (team and testimonials) embeds the current rules and content', t => {
   const s = sql('20261201270000_cms_team_testimonials.sql'); if (!s) return t.skip('migration file not present');
-  for (const k of Object.keys(CATALOG_SPEC) as (keyof typeof CATALOG_SPEC)[]) assert.ok(s.includes(lit(CATALOG_SPEC[k])), `rules for ${k} are stale`);
+  for (const k of PHASE8A_KINDS) assert.ok(s.includes(lit(CATALOG_SPEC[k])), `rules for ${k} are stale`);
   for (const k of Object.keys(PEOPLE_SPEC) as (keyof typeof PEOPLE_SPEC)[]) assert.ok(s.includes(lit(PEOPLE_SPEC[k])), `rules for ${k} are stale`);
   assert.ok(s.includes(lit(PAGE_TEAM_DEFAULT)), 'team page text seed is stale');
   assert.ok(s.includes(lit(PAGE_TESTIMONIALS_DEFAULT)), 'testimonials text seed is stale');
@@ -77,4 +79,11 @@ test('Phase 8b migration (pages) embeds the current rules and content', t => {
     assert.ok(s.includes(lit(p.doc)), `seed for ${p.slug} is stale`);
     assert.ok(s.includes(`'${p.seo.title.replace(/'/g, "''")}'`) && s.includes(`'${p.seo.description.replace(/'/g, "''")}'`), `search seed for ${p.slug} is stale`);
   }
+});
+
+test('Phase 9 migration (search settings and overview) embeds the current rules and content', t => {
+  const s = sql('20261201330000_cms_seo_overview.sql'); if (!s) return t.skip('migration file not present');
+  for (const k of Object.keys(CATALOG_SPEC) as (keyof typeof CATALOG_SPEC)[]) assert.ok(s.includes(lit(CATALOG_SPEC[k])), `rules for ${k} are stale`);
+  assert.ok(s.includes(lit(SEO_SITE_DEFAULT)), 'the blank search settings seed is stale');
+  assert.ok(s.includes("'seo_site'") && s.includes('cms_overview'), 'the new document and the overview function are present');
 });

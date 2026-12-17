@@ -1,11 +1,9 @@
-import type { Metadata } from 'next';
 import './page.css';
 import Link from 'next/link';
+import { routeMetadata } from '@/lib/cms/seo';
 
-export const metadata: Metadata = {
-  "title": "Healthcare & Life Sciences — Diraflow",
-  "description": "Diraflow AI supports healthcare and life sciences with high-quality, trusted training data for medical AI applications."
-};
+// Title, description and sharing details come from Admin → Website → SEO, with the built-in text as the fallback.
+export const generateMetadata = () => routeMetadata('healthcare-life-sciences');
 
 export default function Page() {
   return (

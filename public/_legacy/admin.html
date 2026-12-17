@@ -318,6 +318,18 @@
   .s-live-idle    { background: var(--purple-dim); color: var(--purple); }
   .s-live-nosig   { background: var(--red-dim);    color: var(--red); }
   .s-live-online  { background: var(--teal-dim);   color: var(--teal); }
+  .s-live-offpage { background: var(--bg2); color: var(--fg2); box-shadow: inset 0 0 0 1px var(--border); }
+  .trk-card { margin: 0 0 1rem; background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
+  .trk-card > summary { cursor: pointer; padding: .75rem 1rem; font-weight: 700; font-size: .9rem; list-style: none; display: flex; gap: .6rem; align-items: center; }
+  .trk-card > summary::-webkit-details-marker { display: none; }
+  .trk-card .trk-state { font-weight: 600; color: var(--fg2); font-size: .8rem; }
+  .trk-body { padding: 0 1rem 1rem; display: grid; gap: .65rem; }
+  .trk-body textarea, .trk-body input[type=text] { width: 100%; padding: .55rem .75rem; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--fg); font: .8125rem/1.5 ui-monospace, Menlo, Consolas, monospace; }
+  .trk-body textarea { min-height: 112px; resize: vertical; }
+  .trk-body label.trk-switch { display: flex; gap: .5rem; align-items: center; font-weight: 600; font-size: .85rem; cursor: pointer; }
+  .trk-body .trk-help { font-size: .78rem; color: var(--fg2); line-height: 1.55; }
+  .trk-body .trk-help code { background: var(--bg2); padding: .05rem .35rem; border-radius: 4px; }
+  #trk-banner { position: fixed; right: 16px; bottom: 16px; z-index: 9999; max-width: 340px; padding: .65rem .9rem; border-radius: 10px; background: #0F172A; color: #fff; font-size: .8125rem; line-height: 1.45; box-shadow: 0 6px 24px rgba(0,0,0,.25); display: none; }
   .s-live-off     { background: var(--bg2);        color: var(--fg2); }
   .live-timer { font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
   .sess-toggle { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--primary); cursor: pointer; white-space: nowrap; }
@@ -1514,6 +1526,24 @@ tbody tr:last-child td{ border-bottom:0; }
           </span>
         </div>
 
+        <details class="trk-card" id="trk-card">
+          <summary>Tracked pages <span class="trk-state" id="trk-summary">Off</span></summary>
+          <div class="trk-body">
+            <label class="trk-switch"><input type="checkbox" id="trk-enabled" onchange="TRK.dirty = true"> Only count time on these pages</label>
+            <textarea id="trk-rules" spellcheck="false" oninput="TRK.dirty = true; trkTestUrl()" placeholder="/admin/tasks&#10;labelling.example.com&#10;https://tool.example.com/projects/42"></textarea>
+            <div class="trk-help">
+              One page per line. While this is on, time counts only while an employee is on one of these pages. Anywhere else nothing is recorded, and counting starts again when they return. Breaks are not affected. Everyone on the team follows the same list.<br>
+              <code>/admin/tasks</code> a page of this portal (and everything under it) &nbsp;·&nbsp; <code>labelling.example.com</code> a whole outside site &nbsp;·&nbsp; <code>*.example.com</code> a site and its subdomains &nbsp;·&nbsp; <code>https://tool.example.com/projects/42</code> one part of a site.<br>
+              Outside sites need the Diraflow Activity Tracker browser extension on the employee's computer. Without it, time on those sites is not counted and the Activity page shows "Extension missing".
+            </div>
+            <input type="text" id="trk-test" placeholder="Test an address, for example https://labelling.example.com/job/7" oninput="trkTestUrl()">
+            <div class="td-sub" id="trk-test-result" style="min-height:1.2em;"></div>
+            <div style="display:flex;gap:.75rem;align-items:center;flex-wrap:wrap;">
+              <button class="btn-primary" onclick="trkSaveSettings()">Save</button>
+              <span class="save-msg" id="trk-save-msg"></span>
+            </div>
+          </div>
+        </details>
         <div id="activity-loading"><span class="spinner"></span></div>
         <div id="activity-content" style="display:none;">
           <div class="section-header">
@@ -2859,8 +2889,8 @@ let clockStateStartedAt = Date.now();
       timeEl.textContent = fmtClock(sessionBreakSeconds + elapsedSinceStateChange);
       if (dotEl) dotEl.style.background = 'var(--orange)';
     } else {
-      labelEl.textContent = 'Clocked in';
-      timeEl.textContent = fmtClock(sessionActiveSeconds + elapsedSinceStateChange);
+      labelEl.textContent = trkOn() ? trkClockInfo().label : 'Clocked in';
+      timeEl.textContent = trkOn() ? trkClockInfo().time : fmtClock(sessionActiveSeconds + elapsedSinceStateChange);
       if (dotEl) dotEl.style.background = 'var(--green)';
     }
   }
@@ -6267,6 +6297,7 @@ let mpeCurrentId = null;
     ACTLOG.key = null;      // Refresh always reloads Recent activity
     noteIdleHints();
     loadedTabs.activity = true;
+    trkLoadSettings(true);
 
     const sel = document.getElementById('activity-filter-member');
     const current = sel.value;
@@ -6355,6 +6386,8 @@ let mpeCurrentId = null;
     const beat = sessionBeatMs(open);
     if (now - beat > NOSIGNAL_MS) return { key: 'nosignal', label: 'No signal', cls: 's-live-nosig', on: false, rank: 3, session: open, beat };
     if (allActivityBreaks.some(b => b.session_id === open.id && !b.end_at)) return { key: 'break', label: 'On break', cls: 's-live-break', on: true, rank: 2, session: open, beat };
+    if (open.page_state === 'off') return { key: 'offpage', label: 'Off work page', cls: 's-live-offpage', on: true, rank: 2.5, session: open, beat };
+    if (open.page_state === 'no_ext') return { key: 'noext', label: 'Extension missing', cls: 's-live-nosig', on: true, rank: 2.6, session: open, beat };
     if (activityIdleHint.get(open.id)) return { key: 'idle', label: 'Idle', cls: 's-live-idle', on: true, rank: 1, session: open, beat };
     return { key: 'working', label: 'Working', cls: 's-live-working', on: true, rank: 0, session: open, beat };
   }
@@ -7440,6 +7473,8 @@ let mpeCurrentId = null;
   let currentBreakId = null;
 
   function markActivity() {
+    // Coming back from an idle stretch: close that stretch out before the timestamp is overwritten.
+    if (currentActivitySessionId && TRK.enabled && Date.now() - lastUserActivityAt >= IDLE_THRESHOLD_MS) trkAdvance(Date.now());
     lastUserActivityAt = Date.now();
     // Only bother tracking once someone is actually logged in.
     if (currentUser) localStorage.setItem(ACTIVITY_KEY, String(Date.now()));
@@ -7461,6 +7496,7 @@ let mpeCurrentId = null;
 
   // ── Activity session tracking (logged-in time, active vs idle) ──
   async function checkAndResumeTodaySession() {
+    await trkLoadSettings(true);      // the tracked-pages list must be known before the clock restarts
     const storedId = localStorage.getItem(ACTIVITY_SESSION_ID_KEY);
     if (storedId) {
       const { data, error } = await sb.from('activity_sessions').select('*').eq('id', storedId).is('logout_at', null).maybeSingle();
@@ -7473,6 +7509,7 @@ let mpeCurrentId = null;
           sessionActiveSeconds = data.active_seconds || 0;
           sessionIdleSeconds = data.idle_seconds || 0;
           sessionBreakSeconds = data.break_seconds || 0;
+          TRK.pushed = data.page_state || null;
 
           const { data: openBreak } = await sb.from('activity_breaks')
             .select('id').eq('session_id', data.id).is('end_at', null).maybeSingle();
@@ -7573,10 +7610,268 @@ let mpeCurrentId = null;
     if (heartbeatIntervalHandle) return;
     lastUserActivityAt = Date.now();
     heartbeatIntervalHandle = setInterval(activityHeartbeatTick, HEARTBEAT_INTERVAL_MS);
+    trkStart();
     startClockDisplay();
   }
 
+  // ══════════════════════ ACTIVITY — TRACKED PAGES ══════════════════════
+  // An admin lists the pages where work happens (Activity tab → Tracked pages). While that is on, time only counts as
+  // Active or Idle while the employee is on one of those pages. Anywhere else nothing is recorded, and counting starts
+  // again when they come back. Breaks are not affected. Pages of this portal are checked here; outside sites are checked
+  // by the Diraflow Activity Tracker browser extension, which only reports "on an allowed page: yes or no" and never
+  // sends addresses. With the list off, none of this runs and time is counted exactly as before.
+  const TRK = {
+    enabled: false, rules: [], row: null,            // the team-wide setting
+    ext: null, extSeen: 0,                           // last word from the browser extension
+    cur: { on: true, source: 'portal', state: 'on' },// where the employee is, since lastAt
+    lastAt: Date.now(), settledAt: Date.now(),
+    ms: { active: 0, idle: 0 }, breakMs: 0,          // measured but not yet added to the session totals
+    pushed: null, pushTimer: null, loadedAt: 0, dirty: false, seenHref: '', seenHidden: false
+  };
+  const TRK_EXT_FRESH_MS = 150 * 1000;               // the extension counts as gone after this long without an answer
+  const TRK_RELOAD_MS = 2 * 60 * 1000;
+
+  // trk-matcher:start  (the browser extension carries an identical copy)
+  function trkMatch(href, rule, origins) {
+    var u;
+    try { u = new URL(href); } catch (e) { return false; }
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
+    var r = String(rule || '').trim().toLowerCase().replace(/[?#].*$/, '');
+    if (!r) return false;
+    var target;
+    if (r.charAt(0) === '/') {                                   // a page of the portal itself
+      if (origins.indexOf(u.origin.toLowerCase()) < 0) return false;
+      target = u.pathname;
+    } else {                                                     // another site: a host, or a host plus a path
+      r = r.replace(/^https?:\/\//, '');
+      target = u.host + u.pathname;
+    }
+    r = r.replace(/\/+$/, '');
+    target = target.toLowerCase().replace(/\/+$/, '');
+    var lead = '';
+    if (r.indexOf('*.') === 0) { lead = '(?:[^/]*\\.)?'; r = r.slice(2); }
+    var body = r.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]*');
+    return new RegExp('^' + lead + body + '(?:/.*)?$').test(target);
+  }
+  function trkMatchAny(href, rules, origins) {
+    for (var i = 0; i < rules.length; i++) if (trkMatch(href, rules[i], origins)) return true;
+    return false;
+  }
+  // trk-matcher:end
+
+  function trkTopHref() { try { return window.top.location.href; } catch (e) { return location.href; } }
+  function trkTopHidden() { try { return window.top.document.hidden; } catch (e) { return document.hidden; } }
+  function trkPortalOrigin() { return String(location.origin).toLowerCase(); }
+  function trkOn() { return TRK.enabled && TRK.rules.length > 0; }
+  function trkExtFresh() { return TRK.ext && Date.now() - TRK.extSeen < TRK_EXT_FRESH_MS ? TRK.ext : null; }
+
+  // Where is the employee right now? { on, source: 'portal' | 'ext', idleFrom?, state: 'on' | 'off' | 'no_ext' }
+  function trkEvaluate() {
+    if (!trkOn()) return { on: true, source: 'portal', state: 'on' };
+    const ext = trkExtFresh();
+    if (ext) {
+      if (!ext.onAllowed) return { on: false, source: 'ext', state: 'off' };
+      return { on: true, source: ext.focusedIsPortal ? 'portal' : 'ext', idleFrom: ext.idleFrom, state: 'on' };
+    }
+    if (!trkTopHidden() && trkMatchAny(trkTopHref(), TRK.rules, [trkPortalOrigin()])) return { on: true, source: 'portal', state: 'on' };
+    return { on: false, source: 'portal', state: TRK.rules.some(r => r.charAt(0) !== '/') ? 'no_ext' : 'off' };
+  }
+
+  // Measures the time since the last call and files it under the state that was true during it.
+  function trkAdvance(now) {
+    const a = TRK.lastAt;
+    if (!(now > a)) return;
+    TRK.lastAt = now;
+    const c = TRK.cur;
+    if (!c.on) return;                                           // off the allowed pages: nothing is recorded
+    const idleFrom = c.source === 'portal' ? lastUserActivityAt + IDLE_THRESHOLD_MS : (c.idleFrom == null ? Infinity : c.idleFrom);
+    const activeEnd = Math.min(now, Math.max(a, idleFrom));
+    TRK.ms.active += activeEnd - a;
+    TRK.ms.idle += now - activeEnd;
+  }
+  // Adds what has been measured to the session totals. Time on a break counts as break wherever the employee is.
+  function trkSettle(now) {
+    now = now || Date.now();
+    trkAdvance(now);
+    if (isOnBreak) {
+      TRK.breakMs += now - TRK.settledAt;
+      const b = Math.floor(TRK.breakMs / 1000);
+      sessionBreakSeconds += b; TRK.breakMs -= b * 1000;
+      TRK.ms.active = 0; TRK.ms.idle = 0;
+    } else {
+      const a = Math.floor(TRK.ms.active / 1000), i = Math.floor(TRK.ms.idle / 1000);
+      sessionActiveSeconds += a; sessionIdleSeconds += i;
+      TRK.ms.active -= a * 1000; TRK.ms.idle -= i * 1000;
+    }
+    TRK.settledAt = now;
+    clockStateStartedAt = now;
+  }
+  function trkStart() {
+    const now = Date.now();
+    TRK.lastAt = TRK.settledAt = now;
+    TRK.ms.active = 0; TRK.ms.idle = 0; TRK.breakMs = 0;
+    TRK.cur = trkEvaluate();
+    trkPushState(); trkPingExt(); trkShowBanner();
+  }
+  // Re-checks where the employee is (page changed, tab hidden, extension spoke, list changed).
+  function trkRefresh(now) {
+    now = now || Date.now();
+    trkAdvance(now);
+    const prev = TRK.cur, next = trkEvaluate();
+    if (!prev.on && next.on && next.source === 'portal') lastUserActivityAt = now;   // arriving on an allowed page is activity
+    TRK.cur = next;
+    if (prev.on !== next.on || prev.state !== next.state) { trkPushState(); trkShowBanner(); updateClockDisplay(); }
+  }
+  async function trkTick() {
+    trkPingExt();
+    trkRefresh();
+    trkSettle();
+    const { error } = await sb.from('activity_sessions').update({
+      active_seconds: sessionActiveSeconds,
+      idle_seconds: sessionIdleSeconds,
+      break_seconds: sessionBreakSeconds,
+      last_heartbeat_at: new Date().toISOString()
+    }).eq('id', currentActivitySessionId);
+    if (error) console.error('Could not write activity heartbeat:', error);
+  }
+  // The on-screen clock: active time only, frozen (with a pause mark) while off the allowed pages.
+  function trkClockInfo() {
+    trkAdvance(Date.now());
+    const c = TRK.cur;
+    return {
+      time: (c.on ? '' : '⏸ ') + fmtClock(sessionActiveSeconds + TRK.ms.active / 1000),
+      label: c.on ? 'Clocked in' : (c.state === 'no_ext' ? 'Paused · extension needed' : 'Paused · off work page')
+    };
+  }
+  // Tells the Activity page what the employee's page is doing right now (only the current state is kept).
+  function trkPushState() {
+    clearTimeout(TRK.pushTimer);
+    TRK.pushTimer = setTimeout(() => {
+      if (!currentActivitySessionId) return;
+      const v = trkOn() ? TRK.cur.state : null;
+      if (v === TRK.pushed) return;
+      const was = TRK.pushed; TRK.pushed = v;
+      sb.from('activity_sessions').update({ page_state: v }).eq('id', currentActivitySessionId)
+        .then(r => { if (r && r.error) { TRK.pushed = was; console.warn('Could not record page state:', r.error.message); } });
+    }, 800);
+  }
+  function trkShowBanner() {
+    let el = document.getElementById('trk-banner');
+    const show = currentActivitySessionId && trkOn() && !TRK.cur.on && !isOnBreak && !document.hidden;
+    if (!show) { if (el) el.style.display = 'none'; return; }
+    if (!el) { el = document.createElement('div'); el.id = 'trk-banner'; document.body.appendChild(el); }
+    el.textContent = TRK.cur.state === 'no_ext'
+      ? '⏸ Time is not being counted. Your work pages are on another site, and the Diraflow Activity Tracker extension was not found in this browser.'
+      : '⏸ Time is not being counted. This page is not on your team\'s work list.';
+    el.style.display = 'block';
+  }
+
+  // The browser extension (only needed for outside sites). It answers "hello" and announces changes.
+  function trkPingExt() {
+    try {
+      window.postMessage({ source: 'diraflow-page', type: 'hello', rules: TRK.rules, enabled: trkOn(), origin: location.origin },
+        location.protocol === 'file:' || location.origin === 'null' ? '*' : location.origin);
+    } catch (e) {}
+  }
+  window.addEventListener('message', e => {
+    const d = e.data;
+    if (e.source !== window || !d || d.source !== 'diraflow-tracker' || d.type !== 'state') return;
+    TRK.ext = { onAllowed: !!d.onAllowed, focusedIsPortal: !!d.focusedIsPortal, idleFrom: typeof d.idleFrom === 'number' ? d.idleFrom : null };
+    TRK.extSeen = Date.now();
+    if (currentActivitySessionId && trkOn()) trkRefresh();
+  });
+  // Notice page changes and tab switches straight away; the heartbeat also re-checks every 30 seconds.
+  setInterval(() => {
+    if (!currentActivitySessionId || !trkOn()) return;
+    const h = trkTopHref(), v = trkTopHidden();
+    if (h !== TRK.seenHref || v !== TRK.seenHidden) { TRK.seenHref = h; TRK.seenHidden = v; trkRefresh(); trkShowBanner(); }
+  }, 1000);
+  document.addEventListener('visibilitychange', () => {
+    if (currentActivitySessionId && trkOn()) { trkRefresh(); trkShowBanner(); }
+    if (!document.hidden) trkLoadSettings();
+  });
+
+  // ── the setting ──
+  function trkNormRules(list) {
+    const seen = new Set(), out = [];
+    (Array.isArray(list) ? list : []).forEach(x => {
+      const r = String(x == null ? '' : x).trim();
+      if (r && r.charAt(0) !== '#' && !seen.has(r.toLowerCase())) { seen.add(r.toLowerCase()); out.push(r); }
+    });
+    return out.slice(0, 50);
+  }
+  function trkRuleProblem(r) {
+    if (r.length > 200) return 'is too long';
+    if (/\s/.test(r)) return 'has a space in it';
+    if (/[?#]/.test(r)) return 'should not include a ? or # part';
+    if (r.charAt(0) === '/') return '';
+    if (!/^(https?:\/\/)?[a-z0-9*]([a-z0-9*.\-]*[a-z0-9*])?(:\d{2,5})?(\/\S*)?$/i.test(r)) return 'does not look like a web address';
+    return '';
+  }
+  async function trkLoadSettings(force) {
+    if (!currentUser) return;
+    if (!force && Date.now() - TRK.loadedAt < 15000) return;
+    TRK.loadedAt = Date.now();
+    const { data, error } = await sb.from('activity_tracking_settings').select('enabled,allowed_urls').eq('id', 1).maybeSingle();
+    if (error) { console.warn('Could not load tracked pages:', error.message); return; }   // keep what we had
+    trkApplySettings(data || { enabled: false, allowed_urls: [] });
+  }
+  function trkApplySettings(row) {
+    const rules = trkNormRules(row && row.allowed_urls);
+    const enabled = !!(row && row.enabled) && rules.length > 0;
+    TRK.row = { enabled: !!(row && row.enabled), allowed_urls: rules };
+    const changed = enabled !== TRK.enabled || rules.join('\n') !== TRK.rules.join('\n');
+    if (changed && currentActivitySessionId && trkOn()) trkSettle();     // close out what was measured under the old list
+    TRK.enabled = enabled; TRK.rules = rules;
+    if (changed) {
+      if (currentActivitySessionId) {
+        if (trkOn()) trkStart();
+        else { TRK.cur = { on: true, source: 'portal', state: 'on' }; trkPushState(); trkShowBanner(); }
+        updateClockDisplay();
+      }
+      trkPingExt();
+    }
+    trkRenderSettingsCard();
+  }
+  function trkRenderSettingsCard() {
+    const box = document.getElementById('trk-rules');
+    if (!box) return;
+    const sum = document.getElementById('trk-summary');
+    if (sum) sum.textContent = trkOn() ? 'On · ' + TRK.rules.length + ' page' + (TRK.rules.length === 1 ? '' : 's') : 'Off';
+    if (TRK.dirty) return;                                              // never overwrite what the admin is typing
+    box.value = (TRK.row ? TRK.row.allowed_urls : []).join('\n');
+    document.getElementById('trk-enabled').checked = !!(TRK.row && TRK.row.enabled);
+    trkTestUrl();
+  }
+  function trkTestUrl() {
+    const out = document.getElementById('trk-test-result'), inp = document.getElementById('trk-test');
+    if (!out || !inp) return;
+    const v = inp.value.trim();
+    if (!v) { out.textContent = ''; return; }
+    const rules = trkNormRules(document.getElementById('trk-rules').value.split(/\r?\n/));
+    const href = v.charAt(0) === '/' ? trkPortalOrigin() + v : (/^https?:\/\//i.test(v) ? v : 'https://' + v);
+    const ok = trkMatchAny(href, rules, [trkPortalOrigin()]);
+    out.textContent = ok ? '✓ Time counts on this address.' : '✗ Time would not count on this address.';
+    out.style.color = ok ? 'var(--green)' : 'var(--red)';
+  }
+  async function trkSaveSettings() {
+    const msg = document.getElementById('trk-save-msg');
+    const say = (t, ok) => { msg.textContent = t; msg.className = 'save-msg ' + (ok ? 'ok' : 'err') + ' show'; if (ok) setTimeout(() => { msg.className = 'save-msg'; }, 4000); };
+    const rules = trkNormRules(document.getElementById('trk-rules').value.split(/\r?\n/));
+    const enabled = document.getElementById('trk-enabled').checked;
+    for (const r of rules) { const p = trkRuleProblem(r); if (p) { say('"' + r + '" ' + p + '.', false); return; } }
+    if (enabled && !rules.length) { say('Add at least one page first, or turn the switch off.', false); return; }
+    const { error } = await sb.from('activity_tracking_settings').upsert({ id: 1, enabled, allowed_urls: rules, updated_at: new Date().toISOString(), updated_by: currentUser.id });
+    if (error) { say('Could not save: ' + error.message, false); return; }
+    TRK.dirty = false;
+    trkApplySettings({ enabled, allowed_urls: rules });
+    say(enabled ? 'Saved. Employees pick this up within 2 minutes.' : 'Saved. Page tracking is off.', true);
+    logActivity('tracking_settings', enabled ? 'Turned on tracked pages (' + rules.length + ' page' + (rules.length === 1 ? '' : 's') + ')' : 'Turned off tracked pages');
+  }
+  setInterval(() => trkLoadSettings(true), TRK_RELOAD_MS);
+
   async function activityHeartbeatTick() {
+    if (currentActivitySessionId && trkOn()) { await trkTick(); return; }
     if (!currentActivitySessionId) return;
 
     if (isOnBreak) {
@@ -7601,6 +7896,8 @@ let mpeCurrentId = null;
     if (!currentActivitySessionId) return;
     if (heartbeatIntervalHandle) { clearInterval(heartbeatIntervalHandle); heartbeatIntervalHandle = null; }
     stopClockDisplay();
+    if (trkOn()) trkSettle();
+    TRK.pushed = null;
     if (isOnBreak && currentBreakId) {
       await sb.from('activity_breaks').update({ end_at: new Date().toISOString() }).eq('id', currentBreakId);
     }
@@ -7636,6 +7933,7 @@ let mpeCurrentId = null;
   }
 
   async function toggleBreak() {
+    if (trkOn() && currentActivitySessionId) trkSettle();     // credit everything so far to the state we are leaving
     if (!isOnBreak) {
       const { data, error } = await sb.from('activity_breaks')
         .insert({ session_id: currentActivitySessionId, team_member_id: currentUser.id })

@@ -1,13 +1,11 @@
-import type { Metadata } from 'next';
 import Link from 'next/link';
 import { FormspreeForm, FormSubmit, FormMessage } from '@/components/forms';
 import { Tabs, TabButton, TabPanel } from '@/components/tabs';
 import { CSS } from './legacy';
+import { routeMetadata } from '@/lib/cms/seo';
 
-export const metadata: Metadata = {
-  "title": "Contact Us — Diraflow",
-  "description": "Get in touch with the Diraflow team. We're ready to scope your AI training data project and get started fast."
-};
+// Title, description and sharing details come from Admin → Website → SEO, with the built-in text as the fallback.
+export const generateMetadata = () => routeMetadata('contact');
 
 export default function Page() {
   return (

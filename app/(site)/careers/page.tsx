@@ -1,14 +1,12 @@
-import type { Metadata } from 'next';
 import CareerButton from '@/components/CareerButton';
 import CareersModals from '@/components/CareersModals';
 import JobCards from '@/components/careers/JobCards';
 import { getPublishedJobs } from '@/lib/cms/jobs';
 import { CSS } from './legacy';
+import { routeMetadata } from '@/lib/cms/seo';
 
-export const metadata: Metadata = {
-  "title": "Careers — Diraflow",
-  "description": "Join Diraflow and help shape the future of AI training data. We're hiring researchers, engineers, and experts."
-};
+// Title, description and sharing details come from Admin → Website → SEO, with the built-in text as the fallback.
+export const generateMetadata = () => routeMetadata('careers');
 
 // Openings come from the CMS. Publishing refreshes this page immediately; this is the safety net.
 export const revalidate = 300;

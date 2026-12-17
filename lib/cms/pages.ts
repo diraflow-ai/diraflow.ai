@@ -3,6 +3,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { anonReader, getCmsReader } from './public';
 import { fillPage, validatePageDoc, type PageDoc } from './page-spec';
 import { PAGES_DEFAULT } from './pages-defaults';
+import { metadataFor } from './seo';
+import { pageUrlPath } from './page-spec';
 import { isLive, type CmsSeo, type CmsStatus } from './types';
 
 // Reader for website pages (Code of Conduct, Privacy / Company Policy Handbook, and pages added in the admin). Same safety design as
@@ -59,11 +61,10 @@ export async function docPageMetadata(slug: string, defaultCanonical?: string): 
   const v = await getDocPage(slug);
   if (!v) return { robots: { index: false, follow: false } };
   const canonical = v.seo?.canonical_url || defaultCanonical;
-  return {
+  return metadataFor({
     title: v.seo?.title || v.title,
     description: v.seo?.description || undefined,
     alternates: canonical ? { canonical } : undefined,
-    openGraph: v.seo?.og_image ? { images: [v.seo.og_image] } : undefined,
     robots: v.preview || v.seo?.noindex ? { index: false, follow: false } : undefined,
-  };
+  }, { path: pageUrlPath(slug), image: v.seo?.og_image });
 }

@@ -3,7 +3,7 @@
 // its component to components/admin/views.tsx and setting native: true here.
 export type TabId =
   | 'dashboard' | 'applications' | 'talent' | 'pipeline' | 'tasks' | 'leave' | 'calendar' | 'insights'
-  | 'homepage' | 'solutions' | 'industries' | 'team' | 'testimonials' | 'pages' | 'blog' | 'jobs' | 'site' | 'media'
+  | 'overview' | 'seo' | 'homepage' | 'solutions' | 'industries' | 'team' | 'testimonials' | 'pages' | 'blog' | 'jobs' | 'site' | 'media'
   | 'members' | 'assignments' | 'activity' | 'reports' | 'security' | 'syshealth';
 
 export type TabDef = { id: TabId; label: string; group: 'Overview' | 'Recruitment' | 'Website' | 'Workspace' | 'Administration'; adminOnly?: boolean; native?: boolean };
@@ -13,12 +13,14 @@ export const TABS: TabDef[] = [
   { id: 'applications', label: 'Applications', group: 'Recruitment' },
   { id: 'talent', label: 'Talent Pool', group: 'Recruitment' },
   { id: 'pipeline', label: 'Pipeline', group: 'Recruitment' },
+  { id: 'overview', label: 'Overview', group: 'Website', adminOnly: true, native: true },
   { id: 'homepage', label: 'Homepage', group: 'Website', adminOnly: true, native: true },
   { id: 'solutions', label: 'Solutions', group: 'Website', adminOnly: true, native: true },
   { id: 'industries', label: 'Industries', group: 'Website', adminOnly: true, native: true },
   { id: 'team', label: 'Team', group: 'Website', adminOnly: true, native: true },
   { id: 'testimonials', label: 'Testimonials', group: 'Website', adminOnly: true, native: true },
   { id: 'pages', label: 'Website pages', group: 'Website', adminOnly: true, native: true },
+  { id: 'seo', label: 'SEO', group: 'Website', adminOnly: true, native: true },
   { id: 'blog', label: 'Blog', group: 'Website', adminOnly: true, native: true },
   { id: 'jobs', label: 'Job openings', group: 'Website', adminOnly: true, native: true },
   { id: 'site', label: 'Site settings', group: 'Website', adminOnly: true, native: true },

@@ -17,7 +17,7 @@ const fmt = (iso: string) => new Date(iso).toLocaleString(undefined, { day: 'num
  * site settings editor: nothing changes publicly until Publish, drafts are private, previous versions can be loaded.
  */
 export default function DocEditor<T extends object>({ docKey, defaults, refreshTable, previewPath, onDirtyChange, children }: {
-  docKey: PageDocKey; defaults: T; refreshTable: 'cms_solutions' | 'cms_industries' | 'cms_team' | 'cms_testimonials'; previewPath: string;
+  docKey: PageDocKey; defaults: T; refreshTable: 'cms_solutions' | 'cms_industries' | 'cms_team' | 'cms_testimonials' | 'cms_seo'; previewPath: string;
   onDirtyChange?: (dirty: boolean) => void; children: (value: T, set: (v: T) => void) => ReactNode;
 }) {
   const [value, setValue] = useState<T>(defaults);

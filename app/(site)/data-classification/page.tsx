@@ -1,15 +1,9 @@
-import type { Metadata } from 'next';
 import './page.css';
 import Link from 'next/link';
+import { routeMetadata } from '@/lib/cms/seo';
 
-export const metadata: Metadata = {
-  "title": "Data Classification — Diraflow",
-  "description": "Expert data classification services that organize raw and unstructured data into meaningful categories for AI and machine learning systems.",
-  "openGraph": {
-    "title": "Data Classification — Diraflow",
-    "type": "website"
-  }
-};
+// Title, description and sharing details come from Admin → Website → SEO, with the built-in text as the fallback.
+export const generateMetadata = () => routeMetadata('data-classification');
 
 export default function Page() {
   return (

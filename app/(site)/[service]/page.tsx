@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import SolutionPage from '@/components/solutions/SolutionPage';
 import { getSolutionPage, listSolutionSlugs } from '@/lib/cms/catalog';
+import { metadataFor } from '@/lib/cms/seo';
 import { SLUG_RE } from '@/lib/cms/types';
 
 // Solution pages (3D, audio, video, NLP and any created in Admin → Website → Solutions) are rendered from the CMS.
@@ -19,12 +20,12 @@ export async function generateMetadata({ params }: { params: Promise<{ service: 
   const res = await getSolutionPage(slug);
   if (!res) return {};
   const m = res.page.meta;
-  return {
+  return metadataFor({
     title: m.title,
     description: m.description || undefined,
     openGraph: { title: m.og_title || undefined, description: m.og_description || undefined, type: 'website' },
     robots: res.preview ? { index: false, follow: false } : undefined,
-  };
+  }, { path: `/${slug}` });
 }
 
 export default async function Page({ params }: { params: Promise<{ service: string }> }) {

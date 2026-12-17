@@ -15,7 +15,7 @@ export const CMS_STATUS_LABEL: Record<CmsStatus, string> = {
 /** Tables the generic cms_set_status / cms_delete_content RPCs accept. Keep in step with cms_private.resolve_content_table(). */
 export type CmsContentTable = 'cms_pages' | 'cms_jobs' | 'cms_solutions' | 'cms_industries' | 'cms_posts' | 'cms_team' | 'cms_testimonials';
 /** Settings use their own publish functions, but share the refresh endpoint. */
-export type CmsRefreshTable = CmsContentTable | 'cms_settings' | 'cms_homepage';
+export type CmsRefreshTable = CmsContentTable | 'cms_settings' | 'cms_homepage' | 'cms_seo';
 
 export type CmsPage = {
   id: string;

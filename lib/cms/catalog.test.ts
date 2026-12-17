@@ -82,7 +82,7 @@ test('card and detail limits', () => {
 });
 
 test('publishing refreshes the right pages', () => {
-  assert.deepEqual(revalidationTargets('cms_solutions', 'audio-annotation'), { paths: ['/solutions', '/audio-annotation'], tags: ['cms:solutions'] });
-  assert.deepEqual(revalidationTargets('cms_solutions', null), { paths: ['/solutions'], tags: ['cms:solutions'] });
-  assert.deepEqual(revalidationTargets('cms_industries', null), { paths: ['/industries', '/industry-detail'], tags: ['cms:industries'] });
+  assert.deepEqual(revalidationTargets('cms_solutions', 'audio-annotation'), { paths: ['/solutions', '/sitemap-pages.xml', '/audio-annotation'], tags: ['cms:solutions'] });
+  assert.deepEqual(revalidationTargets('cms_solutions', null), { paths: ['/solutions', '/sitemap-pages.xml'], tags: ['cms:solutions'] });
+  assert.deepEqual(revalidationTargets('cms_industries', null), { paths: ['/industries', '/industry-detail', '/sitemap-pages.xml'], tags: ['cms:industries'] });
 });

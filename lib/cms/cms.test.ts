@@ -30,8 +30,8 @@ test('page addresses', () => {
 });
 
 test('revalidation targets: known table, bad slug ignored, unknown table refused', () => {
-  assert.deepEqual(revalidationTargets('cms_pages', 'about'), { paths: ['/p/about', '/sitemap.xml'], tags: ['cms:pages', 'cms:page:about'] });
-  assert.deepEqual(revalidationTargets('cms_pages', '../etc'), { paths: ['/sitemap.xml'], tags: ['cms:pages'] });
+  assert.deepEqual(revalidationTargets('cms_pages', 'about'), { paths: ['/p/about', '/sitemap-pages.xml'], tags: ['cms:pages', 'cms:page:about'] });
+  assert.deepEqual(revalidationTargets('cms_pages', '../etc'), { paths: ['/sitemap-pages.xml'], tags: ['cms:pages'] });
   assert.equal(revalidationTargets('team_members', 'x'), null);
   assert.equal(revalidationTargets('applications'), null);
 });

@@ -1,6 +1,7 @@
 // What the Solutions and Industries pages say today. It is the starting content in the database AND the built-in fallback
 // the site uses if the database cannot be read, so these pages can never come up empty.
-import type { CompareSide, FormCta, IndustriesPageDoc, IndustryRow, SolutionRow, SolutionsPageDoc, TeamMemberDoc, TeamPageDoc, TestimonialsDoc } from './catalog-spec';
+import type { CompareSide, FormCta, IndustriesPageDoc, IndustryRow, SolutionRow, SolutionsPageDoc, SeoSiteDoc, TeamMemberDoc, TeamPageDoc, TestimonialsDoc } from './catalog-spec';
+import { SEO_ROUTE_KEYS } from './seo-routes';
 
 const OK = "✓ Brief received! We'll be in touch within one business day.";
 const ERR = 'Something went wrong — please email contact@diraflowai.com';
@@ -1406,4 +1407,10 @@ export const TEAM_DEFAULT: (TeamMemberDoc & { display_order: number })[] = [
 /** Heading text for the testimonials block on the homepage. It only appears once a testimonial is published. */
 export const PAGE_TESTIMONIALS_DEFAULT: TestimonialsDoc = {
   label: 'What clients say', title: 'Trusted by teams building <em>frontier AI</em>', intro: '',
+};
+
+/** Search and sharing overrides: all blank, so every page says exactly what it says today until someone changes it. */
+export const SEO_SITE_DEFAULT: SeoSiteDoc = {
+  defaults: { og_image: '' },
+  routes: Object.fromEntries(SEO_ROUTE_KEYS.map(k => [k, { title: '', description: '', og_image: '', noindex: false }])) as SeoSiteDoc['routes'],
 };
