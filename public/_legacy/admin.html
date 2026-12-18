@@ -973,7 +973,7 @@ tbody tr:last-child td{ border-bottom:0; }
     <p class="mfa-help">Open your authenticator app (Google Authenticator, Microsoft Authenticator, Authy&hellip;) and enter the 6-digit code for Diraflow.</p>
     <div class="field">
       <label>6-digit code</label>
-      <input type="text" id="verification-code" class="mfa-code-input" maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="000000">
+      <input type="text" id="verification-code" class="mfa-code-input" inputmode="numeric" autocomplete="one-time-code" placeholder="000000">
     </div>
     <button class="btn-primary" id="verify-btn" onclick="verifyCode()">Verify →</button>
     <p class="verify-error" id="verify-error"></p>
@@ -992,7 +992,7 @@ tbody tr:last-child td{ border-bottom:0; }
     <code class="mfa-secret" id="mfa-secret">…</code>
     <div class="field">
       <label>6-digit code</label>
-      <input type="text" id="enroll-code" class="mfa-code-input" maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="000000">
+      <input type="text" id="enroll-code" class="mfa-code-input" inputmode="numeric" autocomplete="one-time-code" placeholder="000000">
     </div>
     <button class="btn-primary" id="enroll-btn" onclick="confirmEnroll()">Confirm and sign in →</button>
     <p class="verify-error" id="enroll-error"></p>
@@ -2206,6 +2206,7 @@ function clearStoredSessionId() { localStorage.removeItem(SESSION_ID_KEY); }
   async function confirmEnroll() {
     const code = document.getElementById('enroll-code').value.trim();
     const err = document.getElementById('enroll-error'), btn = document.getElementById('enroll-btn');
+    if (btn.disabled) return;
     err.className = 'verify-error';
     if (!/^\d{6}$/.test(code)) { err.textContent = 'Enter the 6-digit code from your app.'; err.className = 'verify-error show'; return; }
     btn.disabled = true; btn.textContent = 'Checking…';
@@ -2213,6 +2214,7 @@ function clearStoredSessionId() { localStorage.removeItem(SESSION_ID_KEY); }
       await mfaChallengeVerify(code);
     } catch (e) {
       err.textContent = 'That code did not match. Check the time on your phone and try the next code.';
+      const codeInput = document.getElementById('enroll-code'); codeInput.value = ''; codeInput.focus();
       err.className = 'verify-error show';
       btn.disabled = false; btn.textContent = 'Confirm and sign in →';
       return;
@@ -2401,6 +2403,7 @@ async function claimSession(userId) {
     const code = document.getElementById("verification-code").value.trim();
     const errorBox = document.getElementById("verify-error");
     const btn = document.getElementById("verify-btn");
+    if (btn.disabled) return;
     errorBox.className = "verify-error";
     if (!/^\d{6}$/.test(code)) {
       errorBox.textContent = "Enter the 6-digit code from your authenticator app.";
@@ -2413,6 +2416,7 @@ async function claimSession(userId) {
       await mfaChallengeVerify(code);
     } catch (e) {
       errorBox.textContent = "That code is not valid. Wait for the next code and try again.";
+      const codeInput = document.getElementById("verification-code"); codeInput.value = ""; codeInput.focus();
       errorBox.className = "verify-error show";
       btn.disabled = false;
       btn.innerHTML = 'Verify →';
@@ -2444,6 +2448,16 @@ async function claimSession(userId) {
   document.getElementById('login-password').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
   document.getElementById('verification-code').addEventListener('keydown', e => { if (e.key === 'Enter') verifyCode(); });
   document.getElementById('enroll-code').addEventListener('keydown', e => { if (e.key === 'Enter') confirmEnroll(); });
+  // Auto-submit the authenticator code as soon as all 6 digits are in (typing, paste or autofill)
+  function autoSubmitCode(inputId, btnId, submitFn) {
+    document.getElementById(inputId).addEventListener('input', e => {
+      const v = e.target.value.replace(/\D/g, '').slice(0, 6);
+      if (v !== e.target.value) e.target.value = v;
+      if (v.length === 6 && !document.getElementById(btnId).disabled) submitFn();
+    });
+  }
+  autoSubmitCode('verification-code', 'verify-btn', verifyCode);
+  autoSubmitCode('enroll-code', 'enroll-btn', confirmEnroll);
   document.getElementById('signup-password2').addEventListener('keydown', e => { if (e.key === 'Enter') doSignup(); });
   document.getElementById('forgot-email').addEventListener('keydown', e => { if (e.key === 'Enter') doForgotPassword(); });
   document.getElementById('reset-password2').addEventListener('keydown', e => { if (e.key === 'Enter') doResetPassword(); });

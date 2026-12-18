@@ -44,29 +44,31 @@ export function LoginScreen({ notice, onSubmit }: { notice?: string; onSubmit: (
   );
 }
 
-function CodeBox({ value, onChange, autoFocus }: { value: string; onChange: (v: string) => void; autoFocus?: boolean }) {
+function CodeBox({ value, onChange, onComplete, autoFocus }: { value: string; onChange: (v: string) => void; onComplete?: (v: string) => void; autoFocus?: boolean }) {
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => { if (autoFocus) ref.current?.focus(); }, [autoFocus]);
   return (
-    <input ref={ref} className="adm-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000"
-      value={value} onChange={e => onChange(e.target.value.replace(/\D/g, '').slice(0, 6))} />
+    <input ref={ref} className="adm-code" inputMode="numeric" autoComplete="one-time-code" placeholder="000000"
+      value={value} onChange={e => { const v = e.target.value.replace(/\D/g, '').slice(0, 6); onChange(v); if (v.length === 6) onComplete?.(v); }} />
   );
 }
 
 export function MfaScreen({ onVerify, onCancel }: { onVerify: (code: string) => Promise<string | null>; onCancel: () => void }) {
   const [code, setCode] = useState(''); const [err, setErr] = useState<string | null>(null); const [busy, setBusy] = useState(false);
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    if (code.length !== 6) { setErr('Enter the 6-digit code from your authenticator app.'); return; }
-    setBusy(true); setErr(null);
-    const msg = await onVerify(code);
-    if (msg) { setErr(msg); setBusy(false); setCode(''); }
+  const busyRef = useRef(false);
+  async function run(c: string) {
+    if (busyRef.current) return;
+    if (c.length !== 6) { setErr('Enter the 6-digit code from your authenticator app.'); return; }
+    busyRef.current = true; setBusy(true); setErr(null);
+    const msg = await onVerify(c);
+    if (msg) { setErr(msg); setBusy(false); setCode(''); busyRef.current = false; }
   }
+  function submit(e: FormEvent) { e.preventDefault(); run(code); }
   return (
     <Card label="Security verification" title="Enter authenticator code">
       <p className="adm-help">Open your authenticator app (Google Authenticator, Microsoft Authenticator, Authy…) and enter the 6-digit code for Diraflow.</p>
       <form onSubmit={submit}>
-        <label className="adm-field"><span>6-digit code</span><CodeBox value={code} onChange={setCode} autoFocus /></label>
+        <label className="adm-field"><span>6-digit code</span><CodeBox value={code} onChange={setCode} onComplete={run} autoFocus /></label>
         <button className="adm-btn adm-btn-primary adm-btn-block" disabled={busy}>{busy ? 'Verifying…' : 'Verify →'}</button>
         {err && <p className="adm-msg adm-msg-err">{err}</p>}
       </form>
@@ -77,13 +79,15 @@ export function MfaScreen({ onVerify, onCancel }: { onVerify: (code: string) => 
 
 export function EnrollScreen({ qr, secret, onConfirm, onCancel }: { qr: string; secret: string; onConfirm: (code: string) => Promise<string | null>; onCancel: () => void }) {
   const [code, setCode] = useState(''); const [err, setErr] = useState<string | null>(null); const [busy, setBusy] = useState(false);
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    if (code.length !== 6) { setErr('Enter the 6-digit code from your app.'); return; }
-    setBusy(true); setErr(null);
-    const msg = await onConfirm(code);
-    if (msg) { setErr(msg); setBusy(false); setCode(''); }
+  const busyRef = useRef(false);
+  async function run(c: string) {
+    if (busyRef.current) return;
+    if (c.length !== 6) { setErr('Enter the 6-digit code from your app.'); return; }
+    busyRef.current = true; setBusy(true); setErr(null);
+    const msg = await onConfirm(c);
+    if (msg) { setErr(msg); setBusy(false); setCode(''); busyRef.current = false; }
   }
+  function submit(e: FormEvent) { e.preventDefault(); run(code); }
   return (
     <Card label="Set up two-factor sign-in" title="Scan with your authenticator app">
       <p className="adm-help">Your role requires an authenticator app. Scan the QR code, or type the key in by hand, then enter the 6-digit code it shows.</p>
@@ -91,7 +95,7 @@ export function EnrollScreen({ qr, secret, onConfirm, onCancel }: { qr: string; 
       <p className="adm-help" style={{ marginBottom: 4 }}>Can&apos;t scan? Enter this key:</p>
       <code className="adm-secret">{secret}</code>
       <form onSubmit={submit}>
-        <label className="adm-field"><span>6-digit code</span><CodeBox value={code} onChange={setCode} /></label>
+        <label className="adm-field"><span>6-digit code</span><CodeBox value={code} onChange={setCode} onComplete={run} /></label>
         <button className="adm-btn adm-btn-primary adm-btn-block" disabled={busy}>{busy ? 'Checking…' : 'Confirm and sign in →'}</button>
         {err && <p className="adm-msg adm-msg-err">{err}</p>}
       </form>
