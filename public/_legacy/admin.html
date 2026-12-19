@@ -2275,32 +2275,25 @@ async function claimSession(userId) {
       errEl.textContent = 'Passwords do not match.'; errEl.className = 'login-err show'; return;
     }
 
-    btn.disabled = true; btn.textContent = 'Checking…';
+    btn.disabled = true; btn.textContent = 'Creating account…';
 
-    const { data: existingStatus, error: checkError } = await sb.rpc('check_signup_email', { check_email: email });
-    if (checkError) {
-      console.error('Email check failed:', checkError);
-      errEl.textContent = 'Could not verify email. Please try again.'; errEl.className = 'login-err show';
+    // Every outcome (new email, existing email, pending, rejected, disabled) shows the same message, so this
+    // screen cannot be used to find out which emails have accounts. Admins see the real status in the portal.
+    const GENERIC_OK = 'Request received. If this email can be used, you will get a confirmation email and an admin will review your access.';
+    const showGenericOk = () => {
+      document.getElementById('signup-email').value = '';
+      document.getElementById('signup-password').value = '';
+      document.getElementById('signup-password2').value = '';
       btn.disabled = false; btn.textContent = 'Create account →';
-      return;
-    }
-
-    const statusMessages = {
-      active: 'An account with this email already exists. Please sign in instead.',
-      pending: 'An account request for this email is already pending admin approval. Please wait to be approved.',
-      rejected: 'A previous account request for this email was not approved. Please contact an admin.',
-      inactive: 'An account with this email already exists but is currently disabled. Please contact an admin.'
+      okEl.textContent = GENERIC_OK; okEl.className = 'login-ok show';
     };
-    if (existingStatus && existingStatus !== 'none') {
-      errEl.textContent = statusMessages[existingStatus] || 'An account with this email already exists.';
-      errEl.className = 'login-err show';
-      btn.disabled = false; btn.textContent = 'Create account →';
-      return;
-    }
-
-    btn.textContent = 'Creating account…';
 
     const { data, error } = await sb.auth.signUp({ email, password });
+    // Supabase signals an existing account either with an error (email confirmation off) or with a user that has
+    // no identities (email confirmation on). Treat both exactly like a fresh signup.
+    const alreadyExists = (error && /already (registered|exists)/i.test(error.message || ''))
+      || (data && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0);
+    if (alreadyExists) { showGenericOk(); return; }
     if (error) {
       errEl.textContent = error.message; errEl.className = 'login-err show';
       btn.disabled = false; btn.textContent = 'Create account →';
@@ -2334,14 +2327,7 @@ async function claimSession(userId) {
     // sign the person straight back out since they still need admin approval.
     if (data.session) await sb.auth.signOut();
 
-    document.getElementById('signup-email').value = '';
-    document.getElementById('signup-password').value = '';
-    document.getElementById('signup-password2').value = '';
-    btn.disabled = false; btn.textContent = 'Create account →';
-    okEl.textContent = data.session
-      ? 'Account created. An admin needs to approve it before you can sign in.'
-      : 'Account created. Check your email to confirm it, then an admin will approve your access.';
-    okEl.className = 'login-ok show';
+    showGenericOk();
   }
 
   // ── Forgot password ─────────────────────────────────────────────
