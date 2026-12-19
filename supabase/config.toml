@@ -1,6 +1,6 @@
 # Minimal Supabase CLI config, committed mainly so `supabase functions deploy` keeps each function's JWT setting.
 # Without it the CLI defaults verify_jwt to true and silently breaks functions that are called without a JWT.
-# Values below match what is deployed on 2026-12-19. A fuller config (auth, api, db) comes with the baseline-schema step.
+# Values match what is deployed on 2026-12-19. A fuller config (auth, api, db) comes with the baseline-schema step.
 # Link the remote project with:  supabase link --project-ref kwxlfuygotdcabhkqbdd
 project_id = "diraflow"
 
@@ -19,16 +19,7 @@ verify_jwt = false
 [functions.send-review-assignment-email]
 verify_jwt = false
 
-[functions.send-login-code]
-verify_jwt = false
-
-[functions.verify-login-code]
-verify_jwt = false
-
 [functions.invite-team-member]
-verify_jwt = false
-
-[functions.disable-team-member]
 verify_jwt = false
 
 [functions.delete-team-member]
@@ -37,7 +28,7 @@ verify_jwt = false
 [functions.record-session-meta]
 verify_jwt = true
 
-# NOTE: with verify_jwt = true the gateway rejects the cron job's call (it sends only x-cron-secret, no bearer token).
-# See FUNCTIONS-REVIEW.md. Change to false once the function is redeployed that way.
-[functions.send-task-reminders]
-verify_jwt = true
+# send-login-code and verify-login-code are unused (TOTP replaced them). They stay listed only until you delete them
+verify_jwt = false
+
+verify_jwt = false

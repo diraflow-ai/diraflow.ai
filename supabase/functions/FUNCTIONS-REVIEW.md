@@ -1,32 +1,33 @@
 # Edge functions review (2026-12-19)
 
-Four functions were deployed but missing from git. Their source is now in this folder, copied exactly as deployed.
-`close-stale-sessions` was left out on purpose: the cron job of the same name now runs the cleanup as plain SQL
-(migration `activity_sessions_one_open_and_working_cleaner`), so the deployed function is unused. Delete it in the
-Supabase dashboard (Edge Functions) when convenient.
+All 13 deployed functions were read. The 8 that were already in git matched what is deployed byte for byte (no drift).
 
-## Broken today
-**send-task-reminders never runs.** The cron job `task-due-reminders` (every 30 min) calls it with only an
-`x-cron-secret` header, but the function has `verify_jwt = true`, so Supabase's gateway answers
-`401 UNAUTHORIZED_NO_AUTH_HEADER` before the function starts. Logs show this for every call. pg_net also gives up
-after its default 5 s, so the cron history says "succeeded" even though nothing was sent.
-Fix (either one):
-1. Redeploy the function with `verify_jwt = false` (it already checks `x-cron-secret` itself, like the old stale-session job), or
-2. Add `'Authorization', 'Bearer <anon key>'` to the cron command.
-Also add `timeout_milliseconds := 30000` to the `net.http_post(...)` call, and confirm the `CRON_SECRET` function secret is set
-and equals the secret in the cron command (if it is unset the function always answers 401).
+## Fixed today (deployed, and the live code was compared to these files)
+| What | Detail |
+|---|---|
+| Task reminders never ran | The cron job called `send-task-reminders` without the login token the function required, so Supabase answered 401 every time. Reminders now run as a SQL cron job (`migrations/20261219093000_task_reminders_in_sql.sql`): no HTTP call, no secret, no duplicate reminders. Tested in a rolled-back transaction first. |
+| MFA bypass | `delete-team-member`, `invite-team-member`, `notify-member-application-decision` and `send-review-assignment-email` use the service role, so the database's MFA rule did not cover them. They now also call `mfa_satisfied()` with the caller's token, the same rule the tables use. |
+| delete-team-member | Also blocks deleting the last active admin, writes its audit entry before deleting, answers in JSON, and uses the origin allow-list instead of `*`. 10 scenarios tested against a mock database. |
+| notify-admins-new-member-request | Returns the same `{ ok: true }` whether or not a pending request exists (it used to reveal that through a `notified` count). |
 
-## Findings
+Effect to expect: an admin who has not set up the authenticator app now gets "Complete the authenticator check first." from these functions.
+Today 3 of 4 admins have an authenticator; the other 9 reviewers and 2 viewers do not.
+
+## Delete these (unused)
+| Function | Why |
+|---|---|
+| `send-login-code`, `verify-login-code` | Nothing calls them; TOTP replaced the emailed code. `login_codes` holds 4 expired rows and can be dropped. In git: delete both folders. |
+| `close-stale-sessions` | The cron job of the same name now does this in SQL. |
+| `disable-team-member` | Nothing in the portal calls it, and it could not work: `auth.admin.signOut()` takes a login token, and the function passes it a user id. |
+| `send-task-reminders` | Replaced by the SQL job above. |
+Supabase dashboard: Edge Functions, open each function, Delete.
+
+## Still open
 | # | Function | Finding | Severity |
 |---|---|---|---|
-| 1 | delete-team-member, disable-team-member | Use the service role and check only `role = 'admin'`. The database-level MFA rule (aal2) does not apply, so an admin signed in with just a password can delete members or sign them out. Require `aal = 'aal2'` in the caller's JWT. | Medium |
-| 2 | delete-team-member | Does not stop deleting the last active admin. Deletes `team_members` before the auth user, so a failure leaves a half-deleted account. The audit-log insert is unchecked and only runs on success. | Medium |
-| 3 | disable-team-member | Does not check `active` on the caller. Despite the name it only signs the user out everywhere; `team_members.active` must be changed elsewhere. | Low |
-| 4 | delete-team-member, record-session-meta | The "caller" client is built with the service-role key. It is scoped by the caller's Authorization header today, but it is a risky pattern. Use the anon key. | Low |
-| 5 | delete, disable, record-session-meta | `Access-Control-Allow-Origin: *` while the other functions use an allow-list. Low risk with bearer tokens. | Low |
-| 6 | send-task-reminders | Marks `reminder_sent` after inserting, with no lock, so overlapping runs could duplicate reminders. | Low |
-| 7 | record-session-meta | Stores the raw `x-forwarded-for` chain, which the client can influence. | Low |
-| 8 | cron job | The cron secret sits in plain text in the cron job definition. Move it to Supabase Vault. | Low |
-
-Fine as written: record-session-meta only updates the caller's own session, and send-task-reminders uses the service role,
-so the stricter notifications policy added on 2026-12-18 does not affect it.
+| 9 | send-application-email | Public, and only acts on an application from the last 30 min, but has no once-only guard. Anyone can submit an application (no CAPTCHA) and call it in a loop, or enter someone else's email, and each call sends two emails. Fix: a `confirmation_sent_at` column claimed atomically before sending, plus a CAPTCHA on the careers form. | Medium |
+| 10 | notify-admins-new-member-request | No once-only guard, so one real pending request lets a caller email every admin repeatedly for 24 h. Fix: an `admins_notified_at` flag on the request. | Medium |
+| 13 | notify-member-application-decision | The role shown in the approval email comes from the request body, not the database. | Low |
+| 14 | invite-team-member | Validates `role` but never uses it. Confirm the portal records it, or invited people get the default role. | Low |
+| 15 | most functions | cors/json/esc/likeEscape/requireAdmin are copy-pasted. Move them to `supabase/functions/_shared/` once you deploy with the CLI. | Cleanup |
+| 8 | cron | Check the Supabase Vault option if you add any new job that needs a secret. | Info |

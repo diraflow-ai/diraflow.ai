@@ -40,13 +40,13 @@ Deno.serve(async (req) => {
       .from('team_members').select('email,role')
       .ilike('email', likeEscape(email)).eq('request_status', 'pending').gt('created_at', since).maybeSingle();
     // Same response either way so this cannot be used to probe which emails exist.
-    if (!request) return json(req, { ok: true, notified: 0 });
+    if (!request) return json(req, { ok: true });
 
     const { data: admins, error } = await supabase.from('team_members').select('email').eq('role', 'admin').eq('active', true);
     if (error) throw error;
-    if (!admins?.length) return json(req, { ok: true, notified: 0 });
+    if (!admins?.length) return json(req, { ok: true });
 
-    const results = await Promise.all(admins.map((a) =>
+    await Promise.all(admins.map((a) =>
       fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
@@ -60,7 +60,8 @@ Deno.serve(async (req) => {
                  <p>Review it under the Members tab in the admin dashboard.</p>`,
         }),
       })));
-    return json(req, { ok: true, notified: admins.length, failed: results.filter((r) => !r.ok).length });
+    // Fixed response shape: the caller cannot tell from it whether a pending request existed.
+    return json(req, { ok: true });
   } catch (err) {
     console.error('notify-admins-new-member-request failed:', err);
     return json(req, { error: 'Could not send notification' }, 500);

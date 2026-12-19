@@ -34,6 +34,9 @@ async function requireAdmin(req: Request) {
   const admin = createClient(SUPABASE_URL, SERVICE_KEY);
   const { data: m } = await admin.from('team_members').select('role,active').eq('id', user.id).maybeSingle();
   if (!m || !m.active || m.role !== 'admin') return { status: 403, error: 'Forbidden' } as const;
+  // Same rule the database applies to its tables: an aal2 (authenticator) session, or a role not required to use MFA.
+  const { data: mfaOk, error: mfaErr } = await userClient.rpc('mfa_satisfied');
+  if (mfaErr || mfaOk !== true) return { status: 403, error: 'Complete the authenticator check first.' } as const;
   return { admin } as const;
 }
 

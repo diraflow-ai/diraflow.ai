@@ -858,6 +858,41 @@ tbody tr:last-child td{ border-bottom:0; }
 .mfa-code-input{ text-align:center; letter-spacing:.5em; font-size:1.25rem !important; font-weight:700; }
 .mfa-alt{ margin-top:1rem; font-size:.8rem; text-align:center; color:var(--fg2); }
 .mfa-alt a{ color:var(--primary); font-weight:600; cursor:pointer; text-decoration:none; }
+/* ASSIGNMENTS-ENHANCE */
+.pd-mark{width:56px;height:56px;border-radius:12px;background:var(--primary-dim);color:var(--primary);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.2rem;flex-shrink:0}
+.pd-bar{height:10px;border-radius:5px;background:var(--bg2);overflow:hidden}
+.pd-bar i{display:block;height:100%;border-radius:5px;background:var(--primary)}
+.pd-grid{display:grid;grid-template-columns:2fr 1fr;gap:1.25rem;align-items:start}
+@media (max-width:1000px){.pd-grid{grid-template-columns:1fr}}
+.pd-person{display:flex;align-items:center;gap:.75rem;padding:.6rem .8rem;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:.5rem}
+.pd-person .pp-main{flex:1;min-width:0}
+.pd-in{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);color:var(--fg);font-family:inherit;font-size:.875rem;padding:.5rem .75rem}
+.pd-in:focus{outline:none;border-color:var(--primary)}
+textarea.pd-in{min-height:110px;resize:vertical}
+.pd-add{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem}
+.pd-add select{flex:1;min-width:160px}
+.asg-nav{display:flex;gap:.35rem;margin:0 0 1.25rem;padding:.3rem;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow-x:auto}
+.asg-nav-btn{background:none;border:0;color:var(--fg2);font:inherit;font-size:.8125rem;font-weight:600;padding:.5rem 1rem;border-radius:8px;cursor:pointer;white-space:nowrap}
+.asg-nav-btn:hover{color:var(--fg)}
+.asg-nav-btn.active{background:var(--primary);color:#fff}
+.asg-meter{height:8px;min-width:80px;border-radius:4px;background:var(--bg2);overflow:hidden}
+.asg-meter i{display:block;height:100%;border-radius:4px;background:var(--green)}
+.asg-meter.warn i{background:var(--orange)}
+.asg-meter.over i{background:var(--red)}
+.asg-capinput,.asg-expinput{background:var(--bg2);border:1px solid transparent;border-radius:8px;color:var(--fg);font:inherit;font-size:.78rem;padding:.35rem .5rem}
+.asg-capinput{width:70px}
+.asg-expinput{width:180px}
+.asg-capinput:focus,.asg-expinput:focus{outline:none;border-color:var(--primary);background:var(--card)}
+.asg-info{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:.65rem .85rem;font-size:.8125rem;line-height:1.5}
+.asg-cols{position:relative}
+.asg-cols>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;height:38px}
+.asg-cols>summary::-webkit-details-marker{display:none}
+.asg-cols>div{position:absolute;z-index:30;top:42px;left:0;min-width:210px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 10px 30px rgba(17,24,39,.15);padding:.7rem .9rem;display:flex;flex-direction:column;gap:.45rem}
+.asg-pager{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;padding:.35rem .25rem}
+.asg-pager .pg{display:flex;align-items:center;gap:.4rem}
+.asg-act{display:flex;gap:.1rem}
+.asg-sug{border:1px solid var(--border);border-radius:var(--radius);padding:.8rem 1rem;margin-bottom:.75rem;display:flex;justify-content:space-between;gap:1rem;align-items:center;flex-wrap:wrap}
+@media (max-width:640px){.asg-expinput{width:130px}}
 </style>
 </head>
 <body>
@@ -1477,6 +1512,17 @@ tbody tr:last-child td{ border-bottom:0; }
     <!-- ═══════════ ASSIGNMENTS TAB (admin only) ═══════════ -->
     <div class="tab-panel" id="panel-assignments">
 
+      <div class="stats-row" id="asg-stats-row"></div>
+      <div class="profile-view" id="pd-view"></div>
+      <div class="asg-nav" id="asg-nav">
+        <button class="asg-nav-btn active" data-sec="projects" onclick="asgShow('projects')">Projects</button>
+        <button class="asg-nav-btn" data-sec="workload" onclick="asgShow('workload')">Reviewer workload</button>
+        <button class="asg-nav-btn" data-sec="assign" onclick="asgShow('assign')">Reviewer assignment</button>
+        <button class="asg-nav-btn" data-sec="history" onclick="asgShow('history')">History</button>
+      </div>
+
+      <div class="asg-sec" id="asg-sec-projects">
+
       <div class="section-header">
         <h2>Projects</h2>
         <button class="btn-primary" style="width:auto;" onclick="openProjectModal()">+ New Project</button>
@@ -1484,21 +1530,103 @@ tbody tr:last-child td{ border-bottom:0; }
       <div id="projects-loading"><span class="spinner"></span></div>
       <div class="project-grid" id="projects-grid"></div>
 
+      </div>
+
+      <div class="asg-sec" id="asg-sec-workload" style="display:none;">
+        <div class="section-header"><h2>Reviewer workload</h2><button class="btn-refresh" onclick="asgReloadAll()">&#8635; Refresh</button></div>
+        <p class="td-sub" style="white-space:normal; margin-bottom:1rem;">Open work = pending + in progress + returned, on recruitment applications. Edit a reviewer's capacity, availability and expertise directly in the table. Suggest Reviewer uses these values.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Reviewer</th><th>Total</th><th>Pending</th><th>In progress</th><th>Completed</th><th>Overdue</th><th>Max capacity</th><th>Available</th><th>Workload</th><th>Accepts work</th><th>Expertise</th><th></th></tr></thead>
+            <tbody id="asg-w-tbody"></tbody>
+          </table>
+        </div>
+        <div class="section-header" style="margin-top:1.75rem;"><h2>Reviewer performance</h2></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Reviewer</th><th>Assignments received</th><th>Completed</th><th>Avg turnaround</th><th>On-time rate</th><th>Reassigned away</th><th>Review quality</th></tr></thead>
+            <tbody id="asg-p-tbody"></tbody>
+          </table>
+        </div>
+        <p class="td-sub" style="white-space:normal; margin-top:.75rem;">Figures come from real assignment records. Turnaround and on-time rate only include work with an assignment date / deadline. Review quality needs QA scoring data, which doesn't exist yet.</p>
+      </div>
+
+      <div class="asg-sec" id="asg-sec-history" style="display:none;">
+        <div class="section-header"><h2>Assignment history</h2><button class="btn-refresh" onclick="asgReloadEvents()">&#8635; Refresh</button></div>
+        <div class="filters-row">
+          <input class="filter-input" id="asg-h-search" placeholder="Search applicant…" oninput="ASG.hShown=50; asgRenderHistory()">
+          <select class="filter-select" id="asg-h-type" onchange="ASG.hShown=50; asgRenderHistory()">
+            <option value="">All events</option><option value="assigned">Assigned</option><option value="reassigned">Reassigned</option>
+            <option value="unassigned">Cancelled</option><option value="returned">Returned for correction</option>
+            <option value="completed">Completed</option><option value="status_changed">Status changes</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>When</th><th>Applicant</th><th>Event</th><th>From</th><th>To</th><th>By</th><th>Reason / status</th></tr></thead>
+            <tbody id="asg-h-tbody"></tbody>
+          </table>
+        </div>
+        <div style="text-align:center; padding:1rem 0;"><button class="btn-secondary" id="asg-h-more" style="display:none;" onclick="ASG.hShown+=50; asgRenderHistory()">Load more</button></div>
+      </div>
+
+      <div class="asg-sec" id="asg-sec-assign" style="display:none;">
       <div class="section-header" style="margin-top:1rem;">
         <h2>Reviewer Assignment</h2>
         <button class="btn-refresh" onclick="loadApplications()">↻ Refresh</button>
         <button class="btn-refresh" onclick="suggestBestReviewer()">💡 Suggest reviewer</button>
       </div>
       <p style="color:var(--fg2); font-size:.8125rem; margin-bottom:1rem;">
-        Quickly assign or reassign which reviewer is responsible for each application. A reviewer only sees applications assigned to them.
+        Quickly assign or reassign which reviewer is responsible for each application. A reviewer only sees applications assigned to them.</p>
+      <div class="filters-row" id="asg-filters">
+        <input class="filter-input" id="asg-search" placeholder="Search applicant name or email…" oninput="asgFilterChanged()">
+        <select class="filter-select" id="asg-f-status" onchange="asgFilterChanged()">
+          <option value="">All review statuses</option>
+          <option value="unassigned">Unassigned</option>
+          <option value="pending">Pending (incl. returned)</option>
+          <option value="inprogress">In progress</option>
+          <option value="completed">Completed</option>
+          <option value="overdue">Overdue</option>
+        </select>
+        <select class="filter-select" id="asg-f-appstatus" onchange="asgFilterChanged()">
+          <option value="">All application statuses</option>
+          <option>Submitted</option><option>Under Review</option><option>Passed</option>
+          <option>Failed</option><option>Interview Required</option><option>Accepted</option>
+        </select>
+        <select class="filter-select" id="asg-f-position" onchange="asgFilterChanged()"><option value="">All positions</option></select>
+        <select class="filter-select" id="asg-f-reviewer" onchange="asgFilterChanged()"><option value="">All reviewers</option></select>
+        <select class="filter-select" id="asg-f-priority" onchange="asgFilterChanged()">
+          <option value="">All priorities</option><option>Urgent</option><option>High</option><option>Normal</option><option>Low</option>
+        </select>
+        <select class="filter-select" id="asg-f-deadline" onchange="asgFilterChanged()">
+          <option value="">Any deadline</option><option value="overdue">Overdue</option><option value="week">Due within 7 days</option><option value="none">No deadline</option>
+        </select>
+        <span class="act-range">
+          <input type="date" id="asg-f-from" onchange="asgFilterChanged()" title="Submitted from">
+          <span class="td-sub">to</span>
+          <input type="date" id="asg-f-to" onchange="asgFilterChanged()" title="Submitted to">
+        </span>
+        <details class="asg-cols"><summary class="btn-refresh">⚙ Columns</summary><div id="asg-col-list"></div></details>
+        <button class="btn-refresh" onclick="asgResetFilters()">Reset</button>
+      </div>
+      <div class="bulk-toolbar" id="asg-bulk">
+        <span class="bulk-count"><span id="asg-bulk-count">0</span> selected</span>
+        <button onclick="asgBulkAssign()">Assign / reassign</button>
+        <button onclick="suggestBestReviewer()">💡 Suggest reviewer</button>
+        <button class="danger" onclick="asgBulkCancel()">Cancel assignment</button>
+        <button class="bulk-clear" onclick="asgClearSel()">Clear</button>
+      </div>
+      <p class="td-sub" id="asg-count-note" style="margin:0 0 .5rem;">
       </p>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Applicant</th><th>Position</th><th>Status</th><th>Assigned reviewer</th></tr></thead>
+          <thead id="asg-thead"></thead>
           <tbody id="assign-apps-tbody"></tbody>
+          <tfoot><tr><td colspan="20" id="asg-pager" style="white-space:normal;"></td></tr></tfoot>
         </table>
       </div>
     </div>
+  </div>
 
     <!-- ═══════════ ACTIVITY TAB (admin only) ═══════════ -->
     <div class="tab-panel" id="panel-activity">
@@ -1791,7 +1919,7 @@ tbody tr:last-child td{ border-bottom:0; }
     <div class="field"><label>Description</label><textarea id="new-project-desc" placeholder="Optional description"></textarea></div>
     <div class="field">
       <label>Status</label>
-      <select id="new-project-status"><option>Active</option><option>Paused</option><option>Completed</option></select>
+        <select id="new-project-status"><option>Planning</option><option selected>Active</option><option>Paused</option><option>Completed</option><option>Cancelled</option></select>option></select>
     </div>
     <div class="modal-actions">
       <button class="btn-primary" onclick="createProject()">Create</button>
@@ -1927,6 +2055,60 @@ tbody tr:last-child td{ border-bottom:0; }
     <div class="modal-actions">
       <button class="btn-secondary" type="button" onclick="closeAnnouncementsModal()">Close</button>
     </div>
+  </div>
+</div>
+
+<!-- ── ASSIGNMENTS: ASSIGN / REASSIGN MODAL ── -->
+<div class="modal-overlay" id="asg-assign-modal">
+  <div class="modal">
+    <h2 id="asg-m-title">Assign reviewer</h2>
+    <div class="asg-info" id="asg-m-summary" style="margin-bottom:1rem;"></div>
+    <div class="field"><label>Reviewer</label><select id="asg-m-reviewer" onchange="asgAssignPreview()"></select></div>
+    <div class="asg-info" id="asg-m-preview" style="margin-bottom:1.25rem;"></div>
+    <div class="field"><label>Priority</label>
+      <select id="asg-m-priority"><option>Low</option><option selected>Normal</option><option>High</option><option>Urgent</option></select>
+    </div>
+    <div class="field"><label>Deadline (optional)</label><input type="datetime-local" id="asg-m-deadline"></div>
+    <div class="field"><label>Instructions for the reviewer</label><textarea id="asg-m-instructions" placeholder="What should the reviewer focus on?"></textarea></div>
+    <div class="field"><label>Assignment notes (visible to team members who can open this application)</label><textarea id="asg-m-notes"></textarea></div>
+    <div class="field" id="asg-m-reason-wrap" style="display:none;"><label>Reason for reassigning (required)</label><textarea id="asg-m-reason" placeholder="e.g. Reviewer on leave, workload rebalancing…"></textarea></div>
+    <p class="save-msg" id="asg-m-msg"></p>
+    <div class="modal-actions">
+      <button class="btn-primary" id="asg-m-submit" onclick="asgSubmitAssign()">Save</button>
+      <button class="btn-secondary" type="button" onclick="asgCloseModal('asg-assign-modal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── ASSIGNMENTS: CANCEL / RETURN REASON MODAL ── -->
+<div class="modal-overlay" id="asg-reason-modal">
+  <div class="modal">
+    <h2 id="asg-r-title">Reason</h2>
+    <p class="td-sub" id="asg-r-sub" style="white-space:normal; margin-bottom:1rem;"></p>
+    <div class="field"><label id="asg-r-label">Reason</label><textarea id="asg-r-text"></textarea></div>
+    <p class="save-msg" id="asg-r-msg"></p>
+    <div class="modal-actions">
+      <button class="btn-primary" id="asg-r-submit" onclick="asgSubmitReason()">Confirm</button>
+      <button class="btn-secondary" type="button" onclick="asgCloseModal('asg-reason-modal')">Back</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── ASSIGNMENTS: HISTORY MODAL ── -->
+<div class="modal-overlay" id="asg-history-modal">
+  <div class="modal">
+    <h2 id="asg-hist-title">Assignment history</h2>
+    <div id="asg-hist-body"></div>
+    <div class="modal-actions"><button class="btn-secondary" type="button" onclick="asgCloseModal('asg-history-modal')">Close</button></div>
+  </div>
+</div>
+
+<!-- ── ASSIGNMENTS: SUGGEST REVIEWER MODAL ── -->
+<div class="modal-overlay" id="asg-suggest-modal">
+  <div class="modal">
+    <h2>Suggested reviewers</h2>
+    <div id="asg-s-body"></div>
+    <div class="modal-actions"><button class="btn-secondary" type="button" onclick="asgCloseModal('asg-suggest-modal')">Close</button></div>
   </div>
 </div>
 
@@ -2760,6 +2942,8 @@ window.addEventListener('beforeunload', () => {
     if (n.related_table === 'applications') {
       switchTab('applications');
       setTimeout(() => openAppPanel(n.related_id), 150);
+    } else if (n.related_table === 'projects') {
+      if (currentMember.role === 'admin') { switchTab('assignments'); setTimeout(() => openProjectDetail(n.related_id), 150); }
     } else if (n.related_table === 'talent_pool') {
       switchTab('talent');
       setTimeout(() => openTalentPanel(n.related_id), 150);
@@ -3028,6 +3212,7 @@ async function exportInsightsPDF() {
     if (name === 'assignments') {
       if (!loadedTabs.assignments) loadProjects();
       if (!loadedTabs.applications) loadApplications(); else renderAssignApps();
+      asgInit();
       if (allTeamMembers.length === 0) loadTeamMembersForDropdowns();
     }
     if (name === 'activity') { if (!loadedTabs.activity) loadActivity(); else { renderActivityStats(); renderActivityLog(); renderMainSessionLog(); refreshActivityLive(); } }
@@ -3479,7 +3664,7 @@ async function exportInsightsPDF() {
     return map[s] || 's-submitted';
   }
   function projectStatusClass(s) {
-    const map = { 'Active':'p-active', 'Paused':'p-paused', 'Completed':'p-completed' };
+    const map = { 'Active':'p-active', 'Paused':'p-paused', 'Completed':'p-completed', 'Planning':'s-submitted', 'Cancelled':'s-failed' };
     return map[s] || 'p-active';
   }
 
@@ -4130,6 +4315,7 @@ renderTalentPool();
 
         <div class="profile-card panel-section" style="margin-top:${isAdmin?'1.25rem':'0'};">
           <div class="panel-section-title">Reviewer actions</div>
+          ${asgInstructionsHtml(app)}
           <div class="action-row">
             <div class="action-field">
               <label>Status</label>
@@ -4385,6 +4571,18 @@ renderTalentPool();
       update.assigned_reviewer_id = reviewerSel.value || null;
       if (update.assigned_reviewer_id && update.assigned_reviewer_id !== previousReviewerId) update.assigned_at = new Date().toISOString();
     }
+    // Assignment tracking: keep review_status in step with the application status
+    (function () {
+      const hasReviewer = update.assigned_reviewer_id !== undefined ? !!update.assigned_reviewer_id : !!currentApp.assigned_reviewer_id;
+      if (!hasReviewer) { if (reviewerSel && previousReviewerId) { update.review_status = null; update.assignment_deadline = null; } return; }
+      if (update.assigned_reviewer_id && update.assigned_reviewer_id !== previousReviewerId) { update.review_status = 'Pending'; return; }
+      const rs = asgReviewStatus(currentApp);
+      const open = ['Pending', 'In progress', 'Returned'].includes(rs);
+      const decisive = ['Passed', 'Failed', 'Interview Required', 'Accepted'].includes(update.status);
+      if (decisive && open) { update.review_status = 'Completed'; update.reviewed_at = new Date().toISOString(); }
+      else if (!decisive && update.status === 'Under Review' && rs === 'Pending') update.review_status = 'In progress';
+      else if (!decisive && rs === 'Returned') update.review_status = 'In progress';
+    })();
     const decisiveStatusesForTimestamp = ['Passed', 'Failed', 'Interview Required', 'Accepted'];
     if (decisiveStatusesForTimestamp.includes(update.status) && update.status !== previousStatus) {
       update.reviewed_at = new Date().toISOString();
@@ -4405,6 +4603,14 @@ renderTalentPool();
         notifyReviewerAssigned(update.assigned_reviewer_id, applicantName, 'applications', appId);
       }
 
+      if (reviewerSel && (update.assigned_reviewer_id || null) !== (previousReviewerId || null)) {
+        sb.from('assignment_events').insert({
+          application_id: appId, applicant_name: applicantName,
+          event_type: !update.assigned_reviewer_id ? 'unassigned' : (previousReviewerId ? 'reassigned' : 'assigned'),
+          from_reviewer_id: previousReviewerId || null, to_reviewer_id: update.assigned_reviewer_id || null,
+          actor_id: currentUser.id, reason: 'Changed from the application profile', to_status: update.review_status || null
+        }).then(() => {}, () => {});
+      }
       const decisiveStatuses = ['Passed', 'Failed', 'Interview Required', 'Accepted'];
       if (currentMember.role !== 'admin' && decisiveStatuses.includes(update.status) && update.status !== previousStatus) {
         notifyAdminsReviewCompleted(applicantName, 'applications', appId);
@@ -5851,7 +6057,7 @@ let mpeCurrentId = null;
     else alert('Open the Communications tab on this profile first, then try again.');
   }
 
-  function suggestBestReviewer() {
+  function suggestBestReviewerLegacy() {
     const reviewers = allTeamMembers.filter(m => m.role === 'reviewer' || m.role === 'admin');
     if (reviewers.length === 0) { alert('No reviewers available.'); return; }
     const loadCounts = reviewers.map(r => ({
@@ -5951,7 +6157,7 @@ let mpeCurrentId = null;
     grid.innerHTML = allProjects.map(p => {
       const count = allProjectMembers.filter(pm => pm.project_id === p.id).length;
       return `
-      <div class="project-card" onclick="openProjectModal('${p.id}')">
+      <div class="project-card" onclick="openProjectDetail('${p.id}')">
         <div class="project-card-top">
           <h3>${esc(p.name)}</h3>
           <span class="status-badge ${projectStatusClass(p.status)}">${esc(p.status || 'Active')}</span>
@@ -5960,7 +6166,9 @@ let mpeCurrentId = null;
         <div style="background:var(--bg2); border-radius:6px; height:6px; margin-top:.6rem; overflow:hidden;">
           <div style="background:var(--primary); height:100%; width:${p.progress||0}%;"></div>
         </div>
-        <div class="member-count">${count} member${count===1?'':'s'} assigned${p.deadline ? ' · Due ' + fmtDate(p.deadline) : ''}</div>
+                <div style="display:flex; justify-content:space-between; font-size:.75rem; margin-top:.4rem;"><b>${p.progress||0}% complete</b><span style="${p.deadline && p.status !== 'Completed' && new Date(p.deadline + 'T23:59:59') < new Date() ? 'color:var(--red);font-weight:700;' : 'color:var(--fg2);'}">${p.deadline ? 'Due ' + fmtDate(p.deadline) : 'No deadline'}</span></div>
+        <div class="member-count">${pdTeamLine(p.id)}</div>
+        <div class="td-sub" style="margin-top:.35rem; white-space:normal;">${esc(p.project_type || 'No type set')}${p.client_name ? ' · ' + esc(p.client_name) : ''}</div>
       </div>`;
     }).join('');
   }
@@ -5984,6 +6192,7 @@ let mpeCurrentId = null;
     renderProjects();
     closeProjectNewModal();
     logActivity('project_created', `Created project "${name}"`, 'projects', data.id);
+    openProjectDetail(data.id);
   }
 
   async function openProjectModal(id) {
@@ -7417,7 +7626,7 @@ let mpeCurrentId = null;
 
 
   // ══════════════════ ASSIGNMENTS TAB (Reviewer quick-assign) ══════════════════
-  function renderAssignApps() {
+  function renderAssignAppsLegacy() {
     const tbody = document.getElementById('assign-apps-tbody');
     const reviewers = allTeamMembers.filter(m => m.role === 'reviewer' || m.role === 'admin');
     const rows = activeApplications();
@@ -8048,6 +8257,970 @@ let mpeCurrentId = null;
   // (covers the case where a laptop was asleep or the tab was backgrounded for hours).
   setInterval(checkInactivity, 60 * 1000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkInactivity(); });
+
+  // ══════════════════════ ASSIGNMENTS — ENHANCED (recruitment reviews) ══════════════════════
+  const ASG = {
+    sec: 'projects', sel: new Set(), sort: { key: 'submitted', dir: -1 }, page: 1, size: 25,
+    cap: {}, events: [], hShown: 50, modalIds: [], reasonMode: null, reasonIds: [], sugIds: [], pageIds: [],
+    cols: (() => { try { return JSON.parse(localStorage.getItem('diraflow_asg_cols')); } catch (e) { return null; } })()
+  };
+  const ASG_DEFAULT_MAX = 10;
+  // [key, label, alwaysVisible]
+  const ASG_HEADS = [
+    ['applicant', 'Applicant', true], ['position', 'Position'], ['submitted', 'Submitted'],
+    ['reviewer', 'Assigned reviewer', true], ['appStatus', 'Application status'], ['reviewStatus', 'Review status'],
+    ['priority', 'Priority'], ['assigned', 'Assigned on'], ['deadline', 'Deadline'], ['completed', 'Review completed']
+  ];
+  const ASG_RS_CLASS = { Unassigned: 's-live-off', Pending: 's-under-review', 'In progress': 's-contacted', Returned: 's-failed', Completed: 's-passed' };
+  const ASG_PR_CLASS = { Low: 's-live-off', Normal: 's-submitted', High: 's-under-review', Urgent: 's-failed' };
+  const ASG_RS_RANK = { Unassigned: 0, Pending: 1, 'In progress': 2, Returned: 3, Completed: 4 };
+  const ASG_PR_RANK = { Low: 1, Normal: 2, High: 3, Urgent: 4 };
+
+  const asgEl = id => document.getElementById(id);
+  const asgBadge = (cls, text) => `<span class="status-badge ${cls}">${esc(text)}</span>`;
+  const asgName = id => { if (!id) return '—'; const m = allTeamMembers.find(x => x.id === id); return m ? m.email : 'Former member'; };
+  const asgPad = n => String(n).padStart(2, '0');
+  function asgToLocalInput(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    return `${d.getFullYear()}-${asgPad(d.getMonth() + 1)}-${asgPad(d.getDate())}T${asgPad(d.getHours())}:${asgPad(d.getMinutes())}`;
+  }
+
+  // ── data helpers ──
+  function asgApp(id) { return allApplications.find(a => String(a.id) === String(id)); }
+  function asgReviewers() { return allTeamMembers.filter(m => m.active !== false && (m.role === 'reviewer' || m.role === 'admin')); }
+  function asgReviewStatus(a) {
+    if (!a.assigned_reviewer_id) return 'Unassigned';
+    return a.review_status || (a.reviewed_at ? 'Completed' : 'Pending');
+  }
+  function asgIsOpen(a) { return !!a.assigned_reviewer_id && ['Pending', 'In progress', 'Returned'].includes(asgReviewStatus(a)); }
+  function asgIsOverdue(a) { return asgIsOpen(a) && !!a.assignment_deadline && new Date(a.assignment_deadline) < new Date(); }
+  function asgCap(id) {
+    const c = ASG.cap[id];
+    return { max: c ? c.max_assignments : ASG_DEFAULT_MAX, accepts: c ? c.accepts_work !== false : true, expertise: c && c.expertise ? c.expertise : '' };
+  }
+  function asgOnLeave(id, from, to) {
+    const a = dayKey(from || new Date()), b = dayKey(to || from || new Date());
+    return allLeaveRequests.some(r => r.status === 'Approved' && r.team_member_id === id && r.start_date <= b && r.end_date >= a);
+  }
+  function asgWorkload() {
+    const out = {};
+    asgReviewers().forEach(r => {
+      const c = asgCap(r.id);
+      out[r.id] = { m: r, total: 0, pending: 0, returned: 0, inprog: 0, completed: 0, overdue: 0, open: 0, max: c.max, accepts: c.accepts, leave: asgOnLeave(r.id) };
+    });
+    activeApplications().forEach(a => {
+      const w = out[a.assigned_reviewer_id]; if (!w) return;
+      const st = asgReviewStatus(a); w.total++;
+      if (st === 'Pending') w.pending++; else if (st === 'Returned') w.returned++;
+      else if (st === 'In progress') w.inprog++; else if (st === 'Completed') w.completed++;
+      if (asgIsOpen(a)) w.open++;
+      if (asgIsOverdue(a)) w.overdue++;
+    });
+    Object.values(out).forEach(w => { w.available = Math.max(0, w.max - w.open); w.pct = Math.round(w.open / w.max * 100); });
+    return out;
+  }
+
+  async function asgLoadExtras() {
+    const jobs = [
+      Promise.resolve(sb.from('reviewer_capacity').select('*')).then(r => {
+        if (r.error) { console.warn('reviewer_capacity:', r.error.message); return; }
+        ASG.cap = {}; (r.data || []).forEach(c => { ASG.cap[c.team_member_id] = c; });
+      }),
+      Promise.resolve(sb.from('assignment_events').select('*').order('created_at', { ascending: false }).limit(1000)).then(r => {
+        if (r.error) { console.warn('assignment_events:', r.error.message); return; }
+        ASG.events = r.data || [];
+      })
+    ];
+    if (!loadedTabs.leave) jobs.push(loadLeaveRequests());
+    await Promise.allSettled(jobs);
+  }
+  async function asgInit() {
+    if (allTeamMembers.length === 0) await loadTeamMembersForDropdowns();
+    await asgLoadExtras();
+    renderAssignApps();
+  }
+  async function asgReloadAll() { await loadApplications(); await asgLoadExtras(); renderAssignApps(); }
+  async function asgReloadEvents() { await asgLoadExtras(); asgRenderHistory(); asgRenderPerformance(); }
+
+  function asgShow(sec) {
+    ASG.sec = sec;
+    document.querySelectorAll('#panel-assignments .asg-sec').forEach(el => { el.style.display = el.id === 'asg-sec-' + sec ? '' : 'none'; });
+    document.querySelectorAll('#asg-nav .asg-nav-btn').forEach(b => b.classList.toggle('active', b.dataset.sec === sec));
+  }
+  function asgCloseModal(id) { asgEl(id).classList.remove('show'); }
+  function asgOpenApp(id) { switchTab('applications'); setTimeout(() => openAppPanel(id), 150); }
+
+  // ── master render (kept under the old name so every existing caller still works) ──
+  function renderAssignApps() {
+    if (!asgEl('asg-stats-row')) return;
+    asgRenderStats();
+    asgRenderFilterOptions();
+    asgRenderColList();
+    asgRenderWorkload();
+    asgRenderPerformance();
+    asgRenderTable();
+    asgRenderHistory();
+  }
+
+  // ── A. overview cards ──
+  function asgCounts() {
+    const c = { total: 0, unassigned: 0, pending: 0, inprogress: 0, completed: 0, overdue: 0 };
+    activeApplications().forEach(a => {
+      c.total++;
+      const st = asgReviewStatus(a);
+      if (st === 'Unassigned') c.unassigned++;
+      else if (st === 'Pending' || st === 'Returned') c.pending++;
+      else if (st === 'In progress') c.inprogress++;
+      else if (st === 'Completed') c.completed++;
+      if (asgIsOverdue(a)) c.overdue++;
+    });
+    return c;
+  }
+  function asgRenderStats() {
+    const el = asgEl('asg-stats-row'); if (!el) return;
+    const c = asgCounts(), cur = asgEl('asg-f-status') ? asgEl('asg-f-status').value : '';
+    const card = (key, color, dim, label, num) =>
+      `<div class="stat-card clickable ${cur === key ? 'active' : ''}" style="--stat-color:${color}; --stat-dim:${dim};" onclick="asgStatCard('${key}')"><div class="stat-num">${num}</div><div class="stat-label">${label}</div></div>`;
+    el.innerHTML =
+      card('', 'var(--primary)', 'var(--primary-dim)', 'Total assignments', c.total) +
+      card('unassigned', 'var(--fg2)', 'var(--bg2)', 'Unassigned', c.unassigned) +
+      card('pending', 'var(--orange)', 'var(--orange-dim)', 'Pending', c.pending) +
+      card('inprogress', 'var(--purple)', 'var(--purple-dim)', 'In progress', c.inprogress) +
+      card('completed', 'var(--green)', 'var(--green-dim)', 'Completed', c.completed) +
+      card('overdue', 'var(--red)', 'var(--red-dim)', 'Overdue', c.overdue);
+  }
+  function asgStatCard(key) {
+    asgEl('asg-f-status').value = key; ASG.page = 1;
+    asgShow('assign'); renderAssignApps();
+  }
+
+  // ── C. workload + J. performance ──
+  function asgRenderWorkload() {
+    const tb = asgEl('asg-w-tbody'); if (!tb) return;
+    const rows = Object.values(asgWorkload()).sort((a, b) => b.pct - a.pct || a.m.email.localeCompare(b.m.email));
+    tb.innerHTML = rows.length ? rows.map(w => {
+      const id = w.m.id, cls = w.pct >= 100 ? 'over' : w.pct >= 80 ? 'warn' : '';
+      const flag = w.pct > 100 ? asgBadge('s-failed', 'Overloaded') : w.pct >= 80 ? asgBadge('s-under-review', 'Near capacity') : '';
+      return `<tr>
+        <td class="td-name"><span class="row-avatar">${memberAvatarContent(w.m)}</span>${esc(w.m.email)}${w.leave ? ' ' + asgBadge('s-contacted', 'On leave') : ''}</td>
+        <td>${w.total}</td><td>${w.pending + w.returned}</td><td>${w.inprog}</td><td>${w.completed}</td>
+        <td style="${w.overdue ? 'color:var(--red);font-weight:700;' : ''}">${w.overdue}</td>
+        <td><input class="asg-capinput" type="number" min="1" max="500" id="asg-cap-${id}" value="${w.max}" onchange="asgSaveCapacity('${id}')"></td>
+        <td>${w.available}</td>
+        <td><div style="display:flex;align-items:center;gap:.5rem;"><div class="asg-meter ${cls}" style="flex:1;"><i style="width:${Math.min(100, w.pct)}%"></i></div><b>${w.pct}%</b> ${flag}</div></td>
+        <td><input type="checkbox" id="asg-acc-${id}" ${w.accepts ? 'checked' : ''} onchange="asgSaveCapacity('${id}')"></td>
+        <td><input class="asg-expinput" type="text" id="asg-exp-${id}" value="${esc(asgCap(id).expertise)}" placeholder="e.g. image annotation, French" onchange="asgSaveCapacity('${id}')"></td>
+        <td><button class="btn-secondary" onclick="asgViewReviewer('${id}')">View work</button></td>
+      </tr>`;
+    }).join('') : '<tr><td colspan="12" style="text-align:center;color:var(--fg2);padding:2rem;">No active reviewers.</td></tr>';
+  }
+  async function asgSaveCapacity(id) {
+    const max = parseInt(asgEl('asg-cap-' + id).value, 10);
+    if (!(max > 0)) { alert('Capacity must be at least 1.'); asgRenderWorkload(); return; }
+    const row = {
+      team_member_id: id, max_assignments: max, accepts_work: asgEl('asg-acc-' + id).checked,
+      expertise: asgEl('asg-exp-' + id).value.trim() || null, updated_at: new Date().toISOString()
+    };
+    const { error } = await sb.from('reviewer_capacity').upsert(row, { onConflict: 'team_member_id' });
+    if (error) { alert('Could not save capacity: ' + error.message); return; }
+    ASG.cap[id] = row;
+    logActivity('capacity_updated', `Updated reviewer capacity for ${asgName(id)} (max ${max})`, 'team_members', id);
+    renderAssignApps();
+  }
+  function asgViewReviewer(id) {
+    asgEl('asg-f-reviewer').value = id; asgEl('asg-f-status').value = ''; ASG.page = 1;
+    asgShow('assign'); renderAssignApps();
+  }
+  function asgRenderPerformance() {
+    const tb = asgEl('asg-p-tbody'); if (!tb) return;
+    const evs = ASG.events;
+    const rows = asgReviewers().map(r => {
+      const mine = allApplications.filter(a => a.assigned_reviewer_id === r.id);
+      const ever = new Set(mine.map(a => String(a.id)));
+      evs.forEach(e => {
+        if (e.application_id != null && (e.from_reviewer_id === r.id || e.to_reviewer_id === r.id) && ['assigned', 'reassigned', 'unassigned'].includes(e.event_type)) ever.add(String(e.application_id));
+      });
+      const done = mine.filter(a => asgReviewStatus(a) === 'Completed');
+      const turn = done.filter(a => a.assigned_at && a.reviewed_at && new Date(a.reviewed_at) > new Date(a.assigned_at))
+        .map(a => (new Date(a.reviewed_at) - new Date(a.assigned_at)) / 3600000);
+      const withDl = done.filter(a => a.assignment_deadline && a.reviewed_at);
+      const onTime = withDl.filter(a => new Date(a.reviewed_at) <= new Date(a.assignment_deadline)).length;
+      const away = evs.filter(e => e.event_type === 'reassigned' && e.from_reviewer_id === r.id).length;
+      return { r, received: ever.size, completed: done.length, avg: turn.length ? turn.reduce((s, x) => s + x, 0) / turn.length : null,
+        onTimePct: withDl.length ? Math.round(onTime / withDl.length * 100) : null, onTimeN: withDl.length, away };
+    }).filter(x => x.received > 0);
+    tb.innerHTML = rows.length ? rows.map(x => `<tr>
+      <td class="td-name">${esc(x.r.email)}</td><td>${x.received}</td><td>${x.completed}</td>
+      <td>${x.avg != null ? fmtHours(x.avg) : '—'}</td>
+      <td>${x.onTimePct != null ? x.onTimePct + '% <span class="td-sub">(' + x.onTimeN + ' with deadline)</span>' : '—'}</td>
+      <td>${x.away}${x.received ? ' <span class="td-sub">(' + Math.round(x.away / x.received * 100) + '%)</span>' : ''}</td>
+      <td class="td-sub" title="No QA scoring data exists yet">—</td></tr>`).join('')
+      : '<tr><td colspan="7" style="text-align:center;color:var(--fg2);padding:2rem;">No assignments yet — performance figures appear once reviewers receive work.</td></tr>';
+  }
+
+  // ── D/H. filters, sorting, columns, table, pagination ──
+  function asgRenderFilterOptions() {
+    const fill = (id, html) => { const el = asgEl(id); if (!el) return; const cur = el.value; el.innerHTML = html; el.value = cur; };
+    fill('asg-f-position', '<option value="">All positions</option>' +
+      [...new Set(allApplications.map(a => a.position).filter(Boolean))].sort().map(p => `<option>${esc(p)}</option>`).join(''));
+    fill('asg-f-reviewer', '<option value="">All reviewers</option><option value="unassigned">Unassigned</option>' +
+      asgReviewers().map(r => `<option value="${r.id}">${esc(r.email)}</option>`).join(''));
+  }
+  function asgVisible(k) { const h = ASG_HEADS.find(x => x[0] === k); return (h && h[2]) || !ASG.cols || ASG.cols.includes(k); }
+  function asgRenderColList() {
+    const box = asgEl('asg-col-list'); if (!box) return;
+    box.innerHTML = ASG_HEADS.filter(h => !h[2]).map(h =>
+      `<label class="checkbox-item"><input type="checkbox" ${asgVisible(h[0]) ? 'checked' : ''} onchange="asgToggleCol('${h[0]}', this.checked)"> ${h[1]}</label>`).join('');
+  }
+  function asgToggleCol(k, on) {
+    let cur = ASG.cols || ASG_HEADS.map(h => h[0]);
+    cur = on ? [...new Set([...cur, k])] : cur.filter(x => x !== k);
+    ASG.cols = cur;
+    try { localStorage.setItem('diraflow_asg_cols', JSON.stringify(cur)); } catch (e) {}
+    asgRenderTable();
+  }
+  function asgFilterChanged() { ASG.page = 1; asgRenderStats(); asgRenderTable(); }
+  function asgResetFilters() {
+    ['asg-search', 'asg-f-status', 'asg-f-appstatus', 'asg-f-position', 'asg-f-reviewer', 'asg-f-priority', 'asg-f-deadline', 'asg-f-from', 'asg-f-to']
+      .forEach(id => { const el = asgEl(id); if (el) el.value = ''; });
+    asgFilterChanged();
+  }
+  function asgFiltered() {
+    const v = id => (asgEl(id) || {}).value || '';
+    const q = v('asg-search').trim().toLowerCase(), st = v('asg-f-status'), as = v('asg-f-appstatus'), pos = v('asg-f-position'),
+      rev = v('asg-f-reviewer'), pr = v('asg-f-priority'), dl = v('asg-f-deadline'), from = v('asg-f-from'), to = v('asg-f-to');
+    const now = Date.now(), week = now + 7 * 86400000;
+    return activeApplications().filter(a => {
+      if (q && !((a.full_name || '').toLowerCase().includes(q) || (a.email || '').toLowerCase().includes(q))) return false;
+      const rs = asgReviewStatus(a);
+      if (st === 'unassigned' && rs !== 'Unassigned') return false;
+      if (st === 'pending' && !(rs === 'Pending' || rs === 'Returned')) return false;
+      if (st === 'inprogress' && rs !== 'In progress') return false;
+      if (st === 'completed' && rs !== 'Completed') return false;
+      if (st === 'overdue' && !asgIsOverdue(a)) return false;
+      if (as && a.status !== as) return false;
+      if (pos && a.position !== pos) return false;
+      if (rev === 'unassigned' ? !!a.assigned_reviewer_id : (rev && a.assigned_reviewer_id !== rev)) return false;
+      if (pr && (a.assignment_priority || 'Normal') !== pr) return false;
+      if (dl === 'overdue' && !asgIsOverdue(a)) return false;
+      if (dl === 'none' && a.assignment_deadline) return false;
+      if (dl === 'week') { const t = a.assignment_deadline ? new Date(a.assignment_deadline).getTime() : null; if (!(asgIsOpen(a) && t && t >= now && t <= week)) return false; }
+      const sd = a.submitted_at ? dayKey(a.submitted_at) : '';
+      if (from && (!sd || sd < from)) return false;
+      if (to && (!sd || sd > to)) return false;
+      return true;
+    });
+  }
+  function asgSortVal(a, k) {
+    const t = x => x ? new Date(x).getTime() : null;
+    switch (k) {
+      case 'applicant': return (a.full_name || '').toLowerCase();
+      case 'position': return (a.position || '').toLowerCase();
+      case 'submitted': return t(a.submitted_at);
+      case 'reviewer': return a.assigned_reviewer_id ? asgName(a.assigned_reviewer_id).toLowerCase() : null;
+      case 'appStatus': return (a.status || '').toLowerCase();
+      case 'reviewStatus': return ASG_RS_RANK[asgReviewStatus(a)];
+      case 'priority': return a.assigned_reviewer_id ? ASG_PR_RANK[a.assignment_priority || 'Normal'] : null;
+      case 'assigned': return a.assigned_reviewer_id ? t(a.assigned_at) : null;
+      case 'deadline': return a.assigned_reviewer_id ? t(a.assignment_deadline) : null;
+      case 'completed': return asgReviewStatus(a) === 'Completed' ? t(a.reviewed_at) : null;
+    }
+    return null;
+  }
+  function asgSort(k) {
+    ASG.sort = ASG.sort.key === k ? { key: k, dir: -ASG.sort.dir } : { key: k, dir: 1 };
+    asgRenderTable();
+  }
+  function asgPage(n) { ASG.page = n; asgRenderTable(); }
+  function asgPageSize(v) { ASG.size = parseInt(v, 10) || 25; ASG.page = 1; asgRenderTable(); }
+
+  function asgRenderTable() {
+    const tbody = asgEl('assign-apps-tbody'); if (!tbody) return;
+    const { key, dir } = ASG.sort;
+    const rows = asgFiltered().sort((a, b) => {
+      const va = asgSortVal(a, key), vb = asgSortVal(b, key);
+      if (va == null && vb == null) return 0;
+      if (va == null) return 1;
+      if (vb == null) return -1;
+      return (va < vb ? -1 : va > vb ? 1 : 0) * dir;
+    });
+    const total = rows.length, pages = Math.max(1, Math.ceil(total / ASG.size));
+    ASG.page = Math.min(Math.max(1, ASG.page), pages);
+    const start = (ASG.page - 1) * ASG.size, pageRows = rows.slice(start, start + ASG.size);
+    ASG.pageIds = pageRows.map(a => a.id);
+
+    const W = asgWorkload();
+    const optsFor = cur => '<option value="">Unassigned</option>' + asgReviewers().map(r => {
+      const w = W[r.id];
+      return `<option value="${r.id}" ${cur === r.id ? 'selected' : ''}>${esc(r.email)} (${w ? w.open : 0}/${w ? w.max : ASG_DEFAULT_MAX})</option>`;
+    }).join('');
+    const cell = {
+      applicant: a => `<td><div class="td-name"><span class="row-avatar">${initialsOf(a.full_name)}</span>${esc(a.full_name)}</div><div class="td-email">${esc(a.email)}</div></td>`,
+      position: a => `<td>${esc(a.position || '—')}</td>`,
+      submitted: a => `<td class="td-sub">${fmtDate(a.submitted_at)}</td>`,
+      reviewer: a => `<td onclick="event.stopPropagation()"><select onchange="asgRowReviewerChange(${a.id}, this)">${optsFor(a.assigned_reviewer_id)}</select></td>`,
+      appStatus: a => `<td><span class="status-badge ${statusClass(a.status)}">${esc(a.status)}</span></td>`,
+      reviewStatus: a => { const rs = asgReviewStatus(a); return `<td>${asgBadge(ASG_RS_CLASS[rs] || 's-live-off', rs)}${asgIsOverdue(a) ? ' ' + asgBadge('s-failed', 'Overdue') : ''}</td>`; },
+      priority: a => `<td>${a.assigned_reviewer_id ? asgBadge(ASG_PR_CLASS[a.assignment_priority || 'Normal'] || 's-submitted', a.assignment_priority || 'Normal') : '<span class="td-sub">—</span>'}</td>`,
+      assigned: a => `<td class="td-sub">${a.assigned_reviewer_id && a.assigned_at ? fmtDateTime(a.assigned_at) : '—'}</td>`,
+      deadline: a => `<td class="td-sub" style="${asgIsOverdue(a) ? 'color:var(--red);font-weight:700;' : ''}">${a.assigned_reviewer_id && a.assignment_deadline ? fmtDateTime(a.assignment_deadline) : '—'}</td>`,
+      completed: a => `<td class="td-sub">${asgReviewStatus(a) === 'Completed' && a.reviewed_at ? fmtDateTime(a.reviewed_at) : '—'}</td>`
+    };
+    const heads = ASG_HEADS.filter(h => asgVisible(h[0]));
+    const allSel = pageRows.length > 0 && pageRows.every(a => ASG.sel.has(a.id));
+    asgEl('asg-thead').innerHTML = '<tr><th class="th-check"><input type="checkbox" ' + (allSel ? 'checked' : '') + ' onchange="asgToggleAll(this.checked)"></th>' +
+      heads.map(h => `<th class="sortable" onclick="asgSort('${h[0]}')">${h[1]}<span class="sort-ind">${key === h[0] ? (dir > 0 ? '▲' : '▼') : ''}</span></th>`).join('') + '<th>Actions</th></tr>';
+
+    tbody.innerHTML = pageRows.length ? pageRows.map(a => {
+      const rs = asgReviewStatus(a);
+      return `<tr class="clickable ${ASG.sel.has(a.id) ? 'row-selected' : ''}" onclick="asgOpenApp('${a.id}')">
+        <td class="td-check" onclick="event.stopPropagation()"><input type="checkbox" ${ASG.sel.has(a.id) ? 'checked' : ''} onchange="asgToggleRow(${a.id}, this.checked, this)"></td>
+        ${heads.map(h => cell[h[0]](a)).join('')}
+        <td onclick="event.stopPropagation()"><div class="asg-act">
+          <button class="icon-btn" title="Assign / reassign / edit details" onclick="asgOpenAssign([${a.id}])">✎</button>
+          <button class="icon-btn" title="History" onclick="asgOpenHistory(${a.id})">🕘</button>
+          ${['In progress', 'Completed'].includes(rs) ? `<button class="icon-btn" title="Return for correction" onclick="asgOpenReason('return',[${a.id}])">↩</button>` : ''}
+          ${a.assigned_reviewer_id ? `<button class="icon-btn" title="Cancel assignment" onclick="asgOpenReason('cancel',[${a.id}])">✕</button>` : ''}
+        </div></td></tr>`;
+    }).join('') : `<tr><td colspan="${heads.length + 2}" style="text-align:center;color:var(--fg2);padding:2rem;">No applications match these filters.</td></tr>`;
+
+    const note = asgEl('asg-count-note');
+    if (note) note.textContent = `${total} application${total === 1 ? '' : 's'} match`;
+    asgEl('asg-pager').innerHTML = `<div class="asg-pager">
+      <span class="td-sub">${total ? start + 1 : 0}–${Math.min(total, start + ASG.size)} of ${total}</span>
+      <span class="pg"><span class="td-sub">Rows</span>
+        <select onchange="asgPageSize(this.value)">${[10, 25, 50, 100].map(n => `<option ${n === ASG.size ? 'selected' : ''}>${n}</option>`).join('')}</select></span>
+      <span class="pg"><button class="btn-secondary" ${ASG.page <= 1 ? 'disabled' : ''} onclick="asgPage(${ASG.page - 1})">‹ Prev</button>
+        <span class="td-sub">Page ${ASG.page} / ${pages}</span>
+        <button class="btn-secondary" ${ASG.page >= pages ? 'disabled' : ''} onclick="asgPage(${ASG.page + 1})">Next ›</button></span></div>`;
+    asgUpdateBulk();
+  }
+
+  // ── selection / bulk ──
+  function asgToggleRow(id, checked, cb) {
+    if (checked) ASG.sel.add(id); else ASG.sel.delete(id);
+    const tr = cb && cb.closest('tr'); if (tr) tr.classList.toggle('row-selected', checked);
+    asgUpdateBulk();
+  }
+  function asgToggleAll(checked) {
+    ASG.pageIds.forEach(id => { if (checked) ASG.sel.add(id); else ASG.sel.delete(id); });
+    asgRenderTable();
+  }
+  function asgClearSel() { ASG.sel.clear(); asgRenderTable(); }
+  function asgUpdateBulk() {
+    const n = ASG.sel.size;
+    asgEl('asg-bulk-count').textContent = n;
+    asgEl('asg-bulk').classList.toggle('show', n > 0);
+  }
+  function asgBulkAssign() { if (ASG.sel.size) asgOpenAssign([...ASG.sel]); }
+  function asgBulkCancel() { if (ASG.sel.size) asgOpenReason('cancel', [...ASG.sel]); }
+
+  // ── E. assign / bulk / reassign ──
+  function asgRowReviewerChange(id, sel) {
+    const a = asgApp(id), val = sel.value;
+    sel.value = (a && a.assigned_reviewer_id) || '';          // stays unchanged until the admin confirms in the dialog
+    if (!val) { if (a && a.assigned_reviewer_id) asgOpenReason('cancel', [id]); return; }
+    asgOpenAssign([id], val);
+  }
+  function asgOpenAssign(ids, reviewerId) {
+    if (!hasPermission('can_assign')) { alert('You do not have permission to assign reviewers.'); return; }
+    const apps = ids.map(asgApp).filter(Boolean); if (!apps.length) return;
+    ASG.modalIds = apps.map(a => a.id);
+    const single = apps.length === 1, a0 = apps[0], W = asgWorkload();
+    const preset = reviewerId || (apps.every(a => a.assigned_reviewer_id === a0.assigned_reviewer_id) ? (a0.assigned_reviewer_id || '') : '');
+    asgEl('asg-m-reviewer').innerHTML = '<option value="">— Choose reviewer —</option>' + asgReviewers().map(r => {
+      const w = W[r.id];
+      return `<option value="${r.id}">${esc(r.email)} · ${w.open}/${w.max} open${w.leave ? ' · on leave' : ''}${!w.accepts ? ' · not accepting' : ''}</option>`;
+    }).join('');
+    asgEl('asg-m-reviewer').value = preset;
+    asgEl('asg-m-priority').value = single ? (a0.assignment_priority || 'Normal') : 'Normal';
+    asgEl('asg-m-deadline').value = single ? asgToLocalInput(a0.assignment_deadline) : '';
+    asgEl('asg-m-instructions').value = single ? (a0.assignment_instructions || '') : '';
+    asgEl('asg-m-notes').value = single ? (a0.assignment_notes || '') : '';
+    asgEl('asg-m-reason').value = '';
+    asgEl('asg-m-msg').className = 'save-msg';
+    asgEl('asg-m-title').textContent = single ? (a0.assigned_reviewer_id ? 'Reassign / edit assignment' : 'Assign reviewer') : `Assign ${apps.length} applications`;
+    asgEl('asg-m-summary').innerHTML = single
+      ? `<b>${esc(a0.full_name)}</b> · ${esc(a0.position || '')}<br>Currently: ${esc(a0.assigned_reviewer_id ? asgName(a0.assigned_reviewer_id) : 'Unassigned')}`
+      : `<b>${apps.length} applications selected</b> (${apps.filter(a => a.assigned_reviewer_id).length} already assigned). Leave instructions, notes and deadline blank to keep existing values where possible.`;
+    asgAssignPreview();
+    asgEl('asg-assign-modal').classList.add('show');
+  }
+  function asgAssignPreview() {
+    const id = asgEl('asg-m-reviewer').value, box = asgEl('asg-m-preview');
+    const apps = ASG.modalIds.map(asgApp).filter(Boolean);
+    asgEl('asg-m-reason-wrap').style.display = id && apps.some(a => a.assigned_reviewer_id && a.assigned_reviewer_id !== id) ? 'block' : 'none';
+    if (!id) { box.textContent = 'Choose a reviewer to see their workload.'; return; }
+    const w = asgWorkload()[id]; if (!w) { box.textContent = ''; return; }
+    const incoming = apps.filter(a => a.assigned_reviewer_id !== id).length;
+    const after = w.open + incoming, pct = Math.round(after / w.max * 100);
+    box.innerHTML = `<b>${esc(w.m.email)}</b>: ${w.open}/${w.max} open now (${w.pct}%) → <b>${after}/${w.max}</b> after this assignment (${pct}%)` +
+      (pct > 100 ? '<div style="color:var(--red);font-weight:700;">Over capacity.</div>' : '') +
+      (w.leave ? '<div style="color:var(--orange);font-weight:700;">On approved leave today.</div>' : '') +
+      (!w.accepts ? '<div style="color:var(--orange);font-weight:700;">Marked as not accepting work.</div>' : '');
+  }
+  async function asgSubmitAssign() {
+    const msg = asgEl('asg-m-msg'), btn = asgEl('asg-m-submit');
+    const say = t => { msg.textContent = t; msg.className = 'save-msg err show'; };
+    const reviewerId = asgEl('asg-m-reviewer').value;
+    if (!reviewerId) { say('Choose a reviewer.'); return; }
+    const apps = ASG.modalIds.map(asgApp).filter(Boolean), single = apps.length === 1;
+    const priority = asgEl('asg-m-priority').value;
+    const dlVal = asgEl('asg-m-deadline').value, deadline = dlVal ? new Date(dlVal).toISOString() : null;
+    const instr = asgEl('asg-m-instructions').value.trim() || null, notes = asgEl('asg-m-notes').value.trim() || null;
+    const reason = asgEl('asg-m-reason').value.trim() || null;
+    const change = apps.filter(a => a.assigned_reviewer_id !== reviewerId), same = apps.filter(a => a.assigned_reviewer_id === reviewerId);
+    if (change.some(a => a.assigned_reviewer_id) && !reason) { say('A reason is required to reassign work.'); return; }
+    btn.disabled = true; btn.textContent = 'Saving…'; msg.className = 'save-msg';
+    try {
+      if (change.length) {
+        const { error } = await sb.rpc('assign_applications', {
+          p_ids: change.map(a => a.id), p_reviewer: reviewerId, p_priority: priority,
+          p_deadline: deadline, p_instructions: instr, p_reason: reason
+        });
+        if (error) throw error;
+      }
+      if (same.length) {
+        const p = { assignment_priority: priority };
+        if (single || deadline) p.assignment_deadline = deadline;
+        if (single || instr) p.assignment_instructions = instr;
+        const { error } = await sb.from('applications').update(p).in('id', same.map(a => a.id));
+        if (error) throw error;
+      }
+      if (single || notes) {
+        const { error } = await sb.from('applications').update({ assignment_notes: notes }).in('id', apps.map(a => a.id));
+        if (error) throw error;
+      }
+      if (memberWantsEmail(reviewerId)) {
+        change.forEach(a => sb.functions.invoke('notify-reviewer-assigned', { body: { reviewerId, applicantName: a.full_name, relatedTable: 'applications', relatedId: a.id } }).catch(() => {}));
+      }
+      logActivity('assignment', `${change.length ? 'Assigned' : 'Updated'} ${apps.length} application(s) — reviewer ${asgName(reviewerId)}${reason ? ' — ' + reason : ''}`, 'applications', single ? apps[0].id : null);
+      apps.forEach(a => ASG.sel.delete(a.id));
+      asgCloseModal('asg-assign-modal');
+      await asgReloadAll();
+    } catch (e) {
+      say('Could not save: ' + (e.message || e));
+    }
+    btn.disabled = false; btn.textContent = 'Save';
+  }
+
+  // ── cancel / return for correction ──
+  function asgOpenReason(mode, ids) {
+    if (!hasPermission('can_assign')) { alert('You do not have permission to change assignments.'); return; }
+    const apps = ids.map(asgApp).filter(a => a && a.assigned_reviewer_id);
+    if (!apps.length) { alert('None of the selected applications is assigned.'); return; }
+    ASG.reasonMode = mode; ASG.reasonIds = apps.map(a => a.id);
+    asgEl('asg-r-title').textContent = mode === 'cancel' ? 'Cancel assignment' : 'Return for correction';
+    asgEl('asg-r-sub').textContent = apps.length === 1 ? `${apps[0].full_name} — currently with ${asgName(apps[0].assigned_reviewer_id)}` : `${apps.length} applications`;
+    asgEl('asg-r-label').textContent = mode === 'cancel' ? 'Reason for cancelling (required)' : 'What needs to be corrected? (required — sent to the reviewer)';
+    asgEl('asg-r-text').value = ''; asgEl('asg-r-msg').className = 'save-msg';
+    asgEl('asg-reason-modal').classList.add('show');
+  }
+  async function asgSubmitReason() {
+    const reason = asgEl('asg-r-text').value.trim(), msg = asgEl('asg-r-msg'), btn = asgEl('asg-r-submit');
+    if (!reason) { msg.textContent = 'A reason is required.'; msg.className = 'save-msg err show'; return; }
+    btn.disabled = true;
+    try {
+      for (const id of ASG.reasonIds) {
+        const a = asgApp(id); if (!a) continue;
+        const reviewerId = a.assigned_reviewer_id;
+        if (ASG.reasonMode === 'cancel') {
+          const { error } = await sb.rpc('cancel_assignment', { p_id: a.id, p_reason: reason }); if (error) throw error;
+          await createNotification(reviewerId, 'assignment_cancelled', 'Assignment cancelled', `${a.full_name} was removed from your queue. Reason: ${reason}`, 'applications', a.id);
+          logActivity('assignment', `Cancelled ${a.full_name}'s review assignment (${asgName(reviewerId)}) — ${reason}`, 'applications', a.id);
+        } else {
+          const { error } = await sb.from('applications').update({ review_status: 'Returned' }).eq('id', a.id); if (error) throw error;
+          await sb.from('comments').insert({ related_table: 'applications', related_id: String(a.id), author_id: currentUser.id, body: '[Returned for correction] ' + reason });
+          await createNotification(reviewerId, 'returned', 'Review returned for correction', `${a.full_name}: ${reason}`, 'applications', a.id);
+          logActivity('assignment', `Returned ${a.full_name}'s review to ${asgName(reviewerId)} — ${reason}`, 'applications', a.id);
+        }
+        ASG.sel.delete(a.id);
+      }
+      asgCloseModal('asg-reason-modal');
+      await asgReloadAll();
+    } catch (e) {
+      msg.textContent = 'Could not save: ' + (e.message || e); msg.className = 'save-msg err show';
+    }
+    btn.disabled = false;
+  }
+
+  // ── G. history ──
+  async function asgOpenHistory(id) {
+    const a = asgApp(id); if (!a) return;
+    const body = asgEl('asg-hist-body');
+    asgEl('asg-hist-title').textContent = 'Assignment history — ' + (a.full_name || 'Applicant');
+    body.innerHTML = '<span class="spinner"></span>';
+    asgEl('asg-history-modal').classList.add('show');
+    const { data, error } = await sb.from('assignment_events').select('*').eq('application_id', a.id).order('created_at', { ascending: true });
+    if (error) { body.innerHTML = '<p style="color:var(--red);">Could not load history: ' + esc(error.message) + '</p>'; return; }
+    const ev = data || [];
+    const items = [{ at: a.submitted_at, text: 'Application submitted', sub: a.position || '' }];
+    if (a.assigned_reviewer_id && a.assigned_at && !ev.some(e => ['assigned', 'reassigned'].includes(e.event_type))) {
+      items.push({ at: a.assigned_at, text: 'Assigned to ' + asgName(a.assigned_reviewer_id), sub: 'Recorded before history tracking started' });
+    }
+    ev.forEach(e => {
+      const by = asgName(e.actor_id); let text;
+      switch (e.event_type) {
+        case 'assigned': text = `Assigned to ${asgName(e.to_reviewer_id)} by ${by}`; break;
+        case 'reassigned': text = `Reassigned from ${asgName(e.from_reviewer_id)} to ${asgName(e.to_reviewer_id)} by ${by}`; break;
+        case 'unassigned': text = `Assignment cancelled (was ${asgName(e.from_reviewer_id)}) by ${by}`; break;
+        case 'returned': text = `Returned to ${asgName(e.to_reviewer_id)} for correction by ${by}`; break;
+        case 'completed': text = `Review completed by ${asgName(e.to_reviewer_id)}`; break;
+        default: text = `Review status changed by ${by}`;
+      }
+      const sub = [e.reason ? 'Reason: ' + e.reason : '', (e.from_status || e.to_status) ? `Status: ${e.from_status || '—'} → ${e.to_status || '—'}` : ''].filter(Boolean).join(' · ');
+      items.push({ at: e.created_at, text, sub });
+    });
+    items.sort((x, y) => new Date(x.at) - new Date(y.at));
+    const rs = asgReviewStatus(a);
+    const final = (rs === 'Completed' || ['Passed', 'Failed', 'Accepted', 'Interview Required'].includes(a.status))
+      ? `<div style="margin-top:.4rem;"><b>Final outcome:</b> ${esc(a.status)}${a.reviewer_score != null ? ' · score ' + a.reviewer_score + '/10' : ''}${a.reviewed_at ? ' · reviewed ' + fmtDateTime(a.reviewed_at) : ''}</div>` : '';
+    body.innerHTML = `<div class="asg-info" style="margin-bottom:1.25rem;">
+        <div><b>Reviewer:</b> ${esc(a.assigned_reviewer_id ? asgName(a.assigned_reviewer_id) : 'Unassigned')} · <b>Review status:</b> ${esc(rs)} · <b>Application status:</b> ${esc(a.status)}</div>
+        <div><b>Priority:</b> ${esc(a.assignment_priority || 'Normal')} · <b>Deadline:</b> ${a.assignment_deadline ? fmtDateTime(a.assignment_deadline) : 'None'}</div>${final}</div>
+      <div class="timeline">${items.map(i => `<div class="timeline-item"><div class="timeline-dot"></div><div>
+        <div class="timeline-date">${fmtDateTime(i.at)}</div><div class="timeline-label">${esc(i.text)}</div>
+        ${i.sub ? `<div class="td-sub" style="white-space:normal;">${esc(i.sub)}</div>` : ''}</div></div>`).join('')}</div>`;
+  }
+  function asgRenderHistory() {
+    const tb = asgEl('asg-h-tbody'); if (!tb) return;
+    const q = (asgEl('asg-h-search').value || '').trim().toLowerCase(), type = asgEl('asg-h-type').value;
+    const LABEL = { assigned: 'Assigned', reassigned: 'Reassigned', unassigned: 'Cancelled', returned: 'Returned for correction', completed: 'Completed', status_changed: 'Status change' };
+    const list = ASG.events.filter(e => {
+      if (type && e.event_type !== type) return false;
+      const name = (e.applicant_name || (asgApp(e.application_id) || {}).full_name || '').toLowerCase();
+      return !q || name.includes(q);
+    });
+    const shown = list.slice(0, ASG.hShown);
+    tb.innerHTML = shown.length ? shown.map(e => {
+      const name = e.applicant_name || (asgApp(e.application_id) || {}).full_name || 'Deleted application';
+      return `<tr class="${e.application_id != null && asgApp(e.application_id) ? 'clickable' : ''}" ${e.application_id != null && asgApp(e.application_id) ? `onclick="asgOpenHistory(${e.application_id})"` : ''}>
+        <td class="td-sub">${fmtDateTime(e.created_at)}</td><td class="td-name">${esc(name)}</td>
+        <td>${esc(LABEL[e.event_type] || e.event_type)}</td>
+        <td class="td-sub">${esc(asgName(e.from_reviewer_id))}</td><td class="td-sub">${esc(asgName(e.to_reviewer_id))}</td>
+        <td class="td-sub">${esc(asgName(e.actor_id))}</td>
+        <td class="td-sub" style="white-space:normal;">${esc([e.reason, (e.from_status || e.to_status) ? (e.from_status || '—') + ' → ' + (e.to_status || '—') : ''].filter(Boolean).join(' · ') || '—')}</td></tr>`;
+    }).join('') : '<tr><td colspan="7" style="text-align:center;color:var(--fg2);padding:2rem;">No assignment events recorded yet.</td></tr>';
+    asgEl('asg-h-more').style.display = list.length > ASG.hShown ? 'inline-block' : 'none';
+  }
+
+  // ── F. Suggest Reviewer (same button, now workload / capacity / availability / expertise aware) ──
+  function suggestBestReviewer() {
+    if (allTeamMembers.length === 0) { loadTeamMembersForDropdowns().then(suggestBestReviewer); return; }
+    let targets = [...ASG.sel].map(asgApp).filter(Boolean);
+    if (!targets.length) targets = activeApplications().filter(a => !a.assigned_reviewer_id);
+    if (!targets.length) { alert('There are no unassigned applications to suggest a reviewer for.'); return; }
+    ASG.sugIds = targets.map(a => a.id);
+    const n = targets.length, W = asgWorkload();
+    const text = targets.map(a => `${a.position || ''} ${a.languages || ''} ${a.country || ''}`).join(' ').toLowerCase();
+    const list = asgReviewers().map(r => {
+      const w = W[r.id], hits = toList(asgCap(r.id).expertise).filter(k => text.includes(k.toLowerCase()));
+      const blockers = [];
+      if (!w.accepts) blockers.push('marked as not accepting work');
+      if (w.leave) blockers.push('on approved leave today');
+      if (w.available <= 0) blockers.push('at full capacity');
+      return { r, w, hits, blockers, afterPct: Math.round((w.open + n) / w.max * 100),
+        score: (100 - Math.min(100, w.pct)) + hits.length * 25 - (blockers.length ? 1000 : 0) };
+    }).sort((a, b) => b.score - a.score);
+    const good = list.filter(x => !x.blockers.length).slice(0, 3), bad = list.filter(x => x.blockers.length);
+    asgEl('asg-s-body').innerHTML =
+      `<p class="td-sub" style="white-space:normal;margin-bottom:1rem;">For ${n} ${ASG.sel.size ? 'selected' : 'unassigned'} application${n === 1 ? '' : 's'}. Ranked by available capacity, current workload and expertise match. Project membership isn't used because applications aren't linked to projects.</p>` +
+      (good.length ? good.map((x, i) => `<div class="asg-sug"><div>
+          <div><b>${i === 0 ? '⭐ ' : ''}${esc(x.r.email)}</b></div>
+          <div class="td-sub" style="white-space:normal;">Workload now ${x.w.open}/${x.w.max} (${x.w.pct}%) → after ${x.w.open + n}/${x.w.max} (<span style="${x.afterPct > 100 ? 'color:var(--red);font-weight:700;' : ''}">${x.afterPct}%</span>)</div>
+          <div class="td-sub" style="white-space:normal;">${x.hits.length ? 'Expertise match: ' + esc(x.hits.join(', ')) : 'No matching expertise on file'}${x.afterPct > 100 ? ' · would exceed capacity — consider assigning fewer' : ''}</div>
+        </div><button class="btn-primary" style="width:auto;margin:0;" onclick="asgPickSuggested('${x.r.id}')">Assign…</button></div>`).join('')
+        : '<div class="empty-state">Every reviewer is unavailable or at capacity.</div>') +
+      (bad.length ? `<p class="td-sub" style="white-space:normal;margin-top:1rem;"><b>Not recommended:</b> ${bad.map(x => esc(x.r.email) + ' (' + x.blockers.join(', ') + ')').join('; ')}</p>` : '');
+    asgEl('asg-suggest-modal').classList.add('show');
+  }
+  function asgPickSuggested(id) { asgCloseModal('asg-suggest-modal'); asgOpenAssign(ASG.sugIds, id); }
+
+  // ── used by the application profile (Reviewer actions tab) ──
+  function asgInstructionsHtml(app) {
+    if (!app.assigned_reviewer_id) return '';
+    return `<div class="asg-info" style="margin-bottom:1rem;">
+      <div><b>Review status:</b> ${esc(asgReviewStatus(app))} · <b>Priority:</b> ${esc(app.assignment_priority || 'Normal')} · <b>Deadline:</b> ${app.assignment_deadline ? esc(fmtDateTime(app.assignment_deadline)) : 'None'}</div>
+      ${app.assignment_instructions ? `<div style="margin-top:.4rem;white-space:pre-wrap;"><b>Instructions:</b> ${esc(app.assignment_instructions)}</div>` : ''}
+      ${app.assignment_notes ? `<div style="margin-top:.4rem;white-space:pre-wrap;"><b>Notes:</b> ${esc(app.assignment_notes)}</div>` : ''}</div>`;
+  }
+
+  // ══════════════════════ PROJECT DETAIL PAGE ══════════════════════
+  const PD = { id: null, tab: 'overview', edit: false };
+  const PD_TYPES = ['Image annotation', 'Video annotation', 'Audio annotation', '3D annotation', 'Data classification', 'NLP', 'Other'];
+  const PD_STATUSES = ['Planning', 'Active', 'Paused', 'Completed', 'Cancelled'];
+  const PD_ST_CLASS = { Planning: 's-submitted', Active: 'p-active', Paused: 'p-paused', Completed: 'p-completed', Cancelled: 's-failed' };
+  const pdEl = id => document.getElementById(id);
+  const pdProject = () => allProjects.find(p => p.id === PD.id);
+  const pdRows = type => allProjectMembers.filter(pm => pm.project_id === PD.id && (!type || (pm.member_type || 'Annotator') === type));
+  const pdOpts = (list, cur) => list.map(v => `<option ${v === cur ? 'selected' : ''}>${esc(v)}</option>`).join('');
+  const pdErr = e => e && e.code === '23505' ? 'That person is already on this project (one role per person).' : ((e && e.message) || String(e));
+
+  function pdPerson(pm) {
+    if (pm.team_member_id) {
+      const m = allTeamMembers.find(x => x.id === pm.team_member_id);
+      return { name: m ? m.email : 'Former member', sub: m ? m.role : '', avatar: m ? memberAvatarContent(m) : '?', kind: 'Team member' };
+    }
+    const t = allTalentPool.find(x => x.id === pm.talent_pool_id);
+    return { name: t ? t.full_name : 'Removed candidate', sub: t ? [t.country, t.email].filter(Boolean).join(' · ') : '', avatar: esc(initialsOf(t ? t.full_name : '?')), kind: 'Talent pool' };
+  }
+  // Used by the project cards
+  function pdTeamLine(projectId) {
+    const rows = allProjectMembers.filter(pm => pm.project_id === projectId);
+    const lead = rows.find(r => r.member_type === 'Project Lead');
+    const leads = rows.filter(r => r.member_type === 'Team Lead').length;
+    const ann = rows.filter(r => (r.member_type || 'Annotator') === 'Annotator').length;
+    const lm = lead ? allTeamMembers.find(m => m.id === lead.team_member_id) : null;
+    return `Lead: <b>${esc(lm ? lm.email.split('@')[0] : 'not set')}</b> · ${leads} team lead${leads === 1 ? '' : 's'} · ${ann} annotator${ann === 1 ? '' : 's'}`;
+  }
+
+  async function openProjectDetail(id) {
+    PD.id = id; PD.tab = 'overview'; PD.edit = false;
+    if (allTeamMembers.length === 0) await loadTeamMembersForDropdowns();
+    if (!loadedTabs.talent) await loadTalentPool();
+    if (!allProjects.find(p => p.id === id)) await loadProjectsRaw();
+    if (!pdProject()) { alert('Project not found.'); return; }
+    asgEl('asg-stats-row').style.display = 'none'; asgEl('asg-nav').style.display = 'none';
+    document.querySelectorAll('#panel-assignments .asg-sec').forEach(el => { el.style.display = 'none'; });
+    pdEl('pd-view').classList.add('open');
+    pdRender(); window.scrollTo({ top: 0 });
+  }
+  function closeProjectDetail() {
+    PD.id = null; pdEl('pd-view').classList.remove('open');
+    asgEl('asg-stats-row').style.display = ''; asgEl('asg-nav').style.display = '';
+    renderProjects(); asgShow(ASG.sec);
+  }
+  function pdTab(t) { PD.tab = t; PD.edit = false; pdRender(); }
+  function pdEdit(on) { PD.edit = on; pdRenderBody(); }
+
+  function pdRender() {
+    const p = pdProject(); if (!p) return;
+    const rows = pdRows(), lead = rows.find(r => r.member_type === 'Project Lead'), leadP = lead ? pdPerson(lead) : null;
+    const leads = pdRows('Team Lead').length, ann = pdRows('Annotator').length, progress = p.progress || 0;
+    const left = p.deadline && !['Completed', 'Cancelled'].includes(p.status) ? Math.ceil((new Date(p.deadline + 'T23:59:59') - new Date()) / 86400000) : null;
+    const stat = (color, dim, num, label) => `<div class="stat-card" style="--stat-color:${color}; --stat-dim:${dim};"><div class="stat-num" style="font-size:1.4rem;">${num}</div><div class="stat-label">${label}</div></div>`;
+    const tabs = [['overview', 'Overview'], ['team', 'Team'], ['req', 'Requirements & matches'], ['updates', 'Updates'], ['files', 'Files']]
+      .map(t => `<button class="profile-tab-btn ${PD.tab === t[0] ? 'active' : ''}" onclick="pdTab('${t[0]}')">${t[1]}</button>`).join('');
+    pdEl('pd-view').innerHTML = `
+      <button class="profile-back" onclick="closeProjectDetail()">← Back to Projects</button>
+      <div class="profile-header">
+        <div class="profile-header-left">
+          <div class="pd-mark">${esc(initialsOf(p.name))}</div>
+          <div>
+            <h1>${esc(p.name)}</h1>
+            <div class="profile-subline">${esc([p.project_type, p.client_name].filter(Boolean).join(' · ') || 'No type or client set yet')}</div>
+            <div class="profile-contact-row"><span>👤 Project lead: ${leadP ? esc(leadP.name) : 'not set'}</span>${p.start_date ? `<span>🗓 Started ${fmtDate(p.start_date)}</span>` : ''}${p.deadline ? `<span>⏰ Due ${fmtDate(p.deadline)}</span>` : ''}</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:.4rem;flex-wrap:wrap;">${asgBadge(PD_ST_CLASS[p.status] || 'p-active', p.status || 'Active')}${asgBadge(ASG_PR_CLASS[p.priority || 'Normal'] || 's-submitted', (p.priority || 'Normal') + ' priority')}</div>
+      </div>
+      <div class="profile-card" style="margin-bottom:1.25rem;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:.5rem;"><b>Overall progress</b><b>${progress}%</b></div>
+        <div class="pd-bar"><i style="width:${progress}%"></i></div>
+      </div>
+      <div class="stats-row">
+        ${stat('var(--primary)', 'var(--primary-dim)', esc(p.status || 'Active'), 'Status')}
+        ${stat(left != null && left < 0 ? 'var(--red)' : 'var(--orange)', left != null && left < 0 ? 'var(--red-dim)' : 'var(--orange-dim)', left == null ? '—' : (left < 0 ? Math.abs(left) + 'd overdue' : left + ' days'), 'Time left')}
+        ${stat('var(--teal)', 'var(--teal-dim)', lead ? 1 : 0, 'Project lead')}
+        ${stat('var(--purple)', 'var(--purple-dim)', leads, 'Team leads')}
+        ${stat('var(--green)', 'var(--green-dim)', ann, 'Annotators')}
+      </div>
+      <div class="profile-tabs">${tabs}</div>
+      <div id="pd-body"></div>`;
+    pdRenderBody();
+  }
+  function pdRenderBody() {
+    const p = pdProject(), box = pdEl('pd-body'); if (!p || !box) return;
+    box.innerHTML = PD.tab === 'team' ? pdTeam(p) : PD.tab === 'req' ? pdReq(p)
+      : PD.tab === 'updates' ? pdUpdatesShell() : PD.tab === 'files' ? pdFilesShell() : pdOverview(p);
+    if (PD.tab === 'updates') pdLoadUpdates();
+    if (PD.tab === 'files') pdLoadFiles();
+  }
+
+  // ── Overview ──
+  function pdOverview(p) {
+    const dash = '<span style="color:var(--fg2)">—</span>';
+    if (PD.edit) {
+      const f = (label, html) => `<div class="info-item"><div class="info-key">${label}</div>${html}</div>`;
+      return `<div class="profile-card">
+        <div class="panel-section-title">Edit project details</div>
+        <div class="info-grid">
+          ${f('Project name', `<input class="pd-in" id="pd-f-name" value="${esc(p.name)}">`)}
+          ${f('Project type', `<select class="pd-in" id="pd-f-type"><option value="">— Not set —</option>${pdOpts(PD_TYPES, p.project_type)}</select>`)}
+          ${f('Client', `<input class="pd-in" id="pd-f-client" value="${esc(p.client_name || '')}" placeholder="Who is this project for?">`)}
+          ${f('Priority', `<select class="pd-in" id="pd-f-priority">${pdOpts(['Low', 'Normal', 'High', 'Urgent'], p.priority || 'Normal')}</select>`)}
+          ${f('Start date', `<input class="pd-in" type="date" id="pd-f-start" value="${p.start_date || ''}">`)}
+          ${f('Deadline', `<input class="pd-in" type="date" id="pd-f-deadline" value="${p.deadline || ''}">`)}
+        </div>
+        <div class="info-divider"></div>
+        <div class="info-key" style="margin-bottom:.35rem;">About this project</div>
+        <textarea class="pd-in" id="pd-f-desc" placeholder="What is this project about? Scope, data, tools, quality expectations…">${esc(p.description || '')}</textarea>
+        <div class="info-key" style="margin:1rem 0 .35rem;">Objectives</div>
+        <textarea class="pd-in" id="pd-f-obj" placeholder="What does success look like?">${esc(p.objectives || '')}</textarea>
+        <div style="display:flex;gap:.5rem;margin-top:1rem;"><button class="btn-save" onclick="pdSaveDetails()">Save changes</button><button class="btn-secondary" onclick="pdEdit(false)">Cancel</button></div>
+      </div>`;
+    }
+    const progress = p.progress || 0;
+    const kv = (k, v) => `<div class="info-item"><div class="info-key">${k}</div><div class="info-val">${v || dash}</div></div>`;
+    return `<div class="pd-grid">
+      <div class="profile-card">
+        <div class="panel-section-title">About this project</div>
+        <div class="qa-a" style="white-space:pre-wrap;">${p.description ? esc(p.description) : '<span style="color:var(--fg2)">Nothing written yet. Click “Edit details” to describe what this project is about.</span>'}</div>
+        <div class="info-divider"></div>
+        <div class="panel-section-title">Objectives</div>
+        <div class="qa-a" style="white-space:pre-wrap;">${p.objectives ? esc(p.objectives) : dash}</div>
+        <div style="margin-top:1rem;"><button class="btn-secondary" onclick="pdEdit(true)">✎ Edit details</button></div>
+      </div>
+      <div class="profile-card">
+        <div class="panel-section-title">Tracking</div>
+        <div class="action-row">
+          <div class="action-field"><label>Status</label><select onchange="pdSetStatus(this.value)">${pdOpts(PD_STATUSES.includes(p.status) ? PD_STATUSES : [p.status, ...PD_STATUSES], p.status)}</select></div>
+          <div class="action-field"><label>Progress: <span id="pd-prog-label">${progress}%</span></label>
+            <input type="range" min="0" max="100" step="5" value="${progress}" style="width:100%;" oninput="pdEl('pd-prog-label').textContent = this.value + '%'" onchange="pdSetProgress(this.value)"></div>
+        </div>
+        <div class="info-divider"></div>
+        <div class="info-grid" style="grid-template-columns:1fr 1fr;">
+          ${kv('Type', esc(p.project_type || ''))}${kv('Client', esc(p.client_name || ''))}
+          ${kv('Priority', esc(p.priority || 'Normal'))}${kv('Created', fmtDate(p.created_at))}
+          ${kv('Start date', p.start_date ? fmtDate(p.start_date) : '')}${kv('Deadline', p.deadline ? fmtDate(p.deadline) : '')}
+          ${kv('Completed', p.completed_at ? fmtDate(p.completed_at) : '')}
+        </div>
+      </div>
+    </div>`;
+  }
+  async function pdUpdateProject(upd, logText) {
+    const { data, error } = await sb.from('projects').update(upd).eq('id', PD.id).select().single();
+    if (error) { alert('Error saving: ' + error.message); return false; }
+    const i = allProjects.findIndex(p => p.id === PD.id);
+    if (i !== -1) Object.assign(allProjects[i], data);
+    if (logText) logActivity('project_updated', logText, 'projects', PD.id);
+    return true;
+  }
+  async function pdSaveDetails() {
+    const g = id => pdEl(id).value.trim();
+    const name = g('pd-f-name'); if (!name) { alert('Project name is required.'); return; }
+    const ok = await pdUpdateProject({
+      name, project_type: g('pd-f-type') || null, client_name: g('pd-f-client') || null, priority: pdEl('pd-f-priority').value,
+      start_date: pdEl('pd-f-start').value || null, deadline: pdEl('pd-f-deadline').value || null,
+      description: g('pd-f-desc') || null, objectives: g('pd-f-obj') || null
+    }, `Updated details of project "${name}"`);
+    if (ok) { PD.edit = false; pdRender(); }
+  }
+  async function pdSetStatus(v) {
+    const p = pdProject();
+    if (await pdUpdateProject({ status: v })) { logActivity('project_status_change', `Changed project "${p.name}" status to ${v}`, 'projects', PD.id); pdRender(); }
+  }
+  async function pdSetProgress(v) { if (await pdUpdateProject({ progress: parseInt(v, 10) })) pdRender(); }
+
+  // ── Team ──
+  async function pdInsertMember(row) {
+    const { data, error } = await sb.from('project_members').insert(row).select().single();
+    if (error) { alert(pdErr(error)); return false; }
+    allProjectMembers.push(data);
+    const p = pdProject(), role = data.member_type || 'Annotator';
+    logActivity('project_member_added', `Added ${pdPerson(data).name} to project "${p.name}" as ${role.toLowerCase()}`, 'projects', PD.id);
+    if (data.team_member_id) createNotification(data.team_member_id, 'project_assignment', 'Added to a project', `You were added to "${p.name}" as ${role}.`, 'projects', PD.id);
+    return true;
+  }
+  async function pdClearReports(personId) {
+    await sb.from('project_members').update({ reports_to: null }).eq('project_id', PD.id).eq('reports_to', personId);
+    allProjectMembers.forEach(x => { if (x.project_id === PD.id && x.reports_to === personId) x.reports_to = null; });
+  }
+  async function pdSetLead(memberId) {
+    const lead = pdRows('Project Lead')[0], oldId = lead ? lead.team_member_id : null;
+    try {
+      if (!memberId) {
+        if (lead) { const { error } = await sb.from('project_members').delete().eq('id', lead.id); if (error) throw error; allProjectMembers = allProjectMembers.filter(x => x.id !== lead.id); }
+      } else if (lead) {
+        const { error } = await sb.from('project_members').update({ team_member_id: memberId }).eq('id', lead.id); if (error) throw error;
+        lead.team_member_id = memberId;
+      } else {
+        const { data, error } = await sb.from('project_members').insert({ project_id: PD.id, member_type: 'Project Lead', team_member_id: memberId }).select().single(); if (error) throw error;
+        allProjectMembers.push(data);
+      }
+    } catch (e) { alert(pdErr(e)); pdRender(); return; }
+    if (oldId && oldId !== memberId) await pdClearReports(oldId);
+    const p = pdProject();
+    if (memberId && memberId !== oldId) {
+      logActivity('project_member_added', `Set ${asgName(memberId)} as project lead of "${p.name}"`, 'projects', PD.id);
+      createNotification(memberId, 'project_assignment', 'You are now project lead', `You were made project lead of "${p.name}".`, 'projects', PD.id);
+    } else if (!memberId && oldId) logActivity('project_member_removed', `Removed ${asgName(oldId)} as project lead of "${p.name}"`, 'projects', PD.id);
+    pdRender();
+  }
+  async function pdAddTeamLead() {
+    const id = pdEl('pd-add-lead').value; if (!id) { alert('Choose a team member.'); return; }
+    if (await pdInsertMember({ project_id: PD.id, member_type: 'Team Lead', team_member_id: id })) pdRender();
+  }
+  async function pdAddAnnotator() {
+    const v = pdEl('pd-add-ann').value; if (!v) { alert('Choose someone to add.'); return; }
+    const row = { project_id: PD.id, member_type: 'Annotator', reports_to: pdEl('pd-add-reports').value || null };
+    if (v.startsWith('t:')) row.talent_pool_id = Number(v.slice(2)); else row.team_member_id = v.slice(2);
+    if (await pdInsertMember(row)) pdRender();
+  }
+  async function pdSetReportsTo(id, val) {
+    const { error } = await sb.from('project_members').update({ reports_to: val || null }).eq('id', id);
+    if (error) { alert('Error saving: ' + error.message); return; }
+    const r = allProjectMembers.find(x => x.id === id); if (r) r.reports_to = val || null;
+    pdRender();
+  }
+  async function pdRemoveMember(id) {
+    const r = allProjectMembers.find(x => x.id === id); if (!r) return;
+    const name = pdPerson(r).name;
+    if (!confirm(`Remove ${name} from this project?`)) return;
+    const { error } = await sb.from('project_members').delete().eq('id', id);
+    if (error) { alert('Error removing: ' + error.message); return; }
+    allProjectMembers = allProjectMembers.filter(x => x.id !== id);
+    if (r.team_member_id && ['Project Lead', 'Team Lead'].includes(r.member_type)) await pdClearReports(r.team_member_id);
+    logActivity('project_member_removed', `Removed ${name} from project "${pdProject().name}"`, 'projects', PD.id);
+    pdRender();
+  }
+  function pdTeam(p) {
+    const rows = pdRows(), lead = pdRows('Project Lead')[0], leads = pdRows('Team Lead'), anns = pdRows('Annotator');
+    const staffOn = new Set(rows.map(r => r.team_member_id).filter(Boolean));
+    const talentOn = new Set(rows.map(r => r.talent_pool_id).filter(Boolean));
+    const staff = allTeamMembers.filter(m => m.active !== false).sort((a, b) => a.email.localeCompare(b.email));
+    const staffOpt = m => `<option value="${m.id}">${esc(m.email)} (${esc(m.role)})</option>`;
+    const leadCur = lead ? lead.team_member_id : '';
+    const leadOpts = '<option value="">— Not set —</option>' + staff.filter(m => !staffOn.has(m.id) || m.id === leadCur).map(m => `<option value="${m.id}" ${m.id === leadCur ? 'selected' : ''}>${esc(m.email)} (${esc(m.role)})</option>`).join('');
+    const leaders = rows.filter(r => ['Project Lead', 'Team Lead'].includes(r.member_type) && r.team_member_id);
+    const leaderOpts = cur => '<option value="">— None —</option>' + leaders.map(r => {
+      const m = allTeamMembers.find(x => x.id === r.team_member_id);
+      return `<option value="${r.team_member_id}" ${cur === r.team_member_id ? 'selected' : ''}>${esc(m ? m.email : 'Former member')} (${esc(r.member_type)})</option>`;
+    }).join('');
+    const freeStaff = staff.filter(m => !staffOn.has(m.id));
+    const freeTalent = allTalentPool.filter(t => t.status !== 'Inactive' && !talentOn.has(t.id)).sort((a, b) => (a.full_name || '').localeCompare(b.full_name || ''));
+    const talentOpts = freeTalent.map(t => `<option value="t:${t.id}">${esc(t.full_name)}${t.country ? ' · ' + esc(t.country) : ''}</option>`).join('');
+    const staffAnnOpts = freeStaff.map(m => `<option value="m:${m.id}">${esc(m.email)}</option>`).join('');
+    const leadsHtml = leads.length ? leads.map(r => {
+      const pp = pdPerson(r), n = anns.filter(a => a.reports_to && a.reports_to === r.team_member_id).length;
+      return `<div class="pd-person"><span class="row-avatar">${pp.avatar}</span><div class="pp-main"><div class="dr-name">${esc(pp.name)}</div><div class="dr-sub">${n} annotator${n === 1 ? '' : 's'} reporting</div></div><button class="icon-btn" title="Remove" onclick="pdRemoveMember('${r.id}')">✕</button></div>`;
+    }).join('') : '<p class="td-sub" style="white-space:normal;margin-bottom:.75rem;">No team leads yet.</p>';
+    const annRows = anns.length ? anns.map(r => {
+      const pp = pdPerson(r);
+      return `<tr>
+        <td><div class="td-name"><span class="row-avatar">${pp.avatar}</span>${esc(pp.name)}</div><div class="td-email">${esc(pp.sub)}</div></td>
+        <td>${asgBadge(r.team_member_id ? 's-contacted' : 's-submitted', pp.kind)}</td>
+        <td><select onchange="pdSetReportsTo('${r.id}', this.value)">${leaderOpts(r.reports_to)}</select></td>
+        <td class="td-sub">${fmtDate(r.added_at)}</td>
+        <td><button class="icon-btn" title="Remove from project" onclick="pdRemoveMember('${r.id}')">✕</button></td></tr>`;
+    }).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--fg2);padding:2rem;">No annotators on this project yet.</td></tr>';
+    return `<div class="pd-grid">
+      <div class="profile-card">
+        <div class="panel-section-title">Annotators (${anns.length})</div>
+        <div class="pd-add">
+          <select id="pd-add-ann"><option value="">Add an annotator…</option>${talentOpts ? `<optgroup label="Talent pool">${talentOpts}</optgroup>` : ''}${staffAnnOpts ? `<optgroup label="Team members">${staffAnnOpts}</optgroup>` : ''}</select>
+          <select id="pd-add-reports">${leaderOpts('').replace('— None —', 'Reports to… (optional)')}</select>
+          <button class="btn-primary" style="width:auto;margin:0;" onclick="pdAddAnnotator()">Add</button>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Annotator</th><th>Source</th><th>Reports to</th><th>Added</th><th></th></tr></thead><tbody>${annRows}</tbody></table></div>
+      </div>
+      <div class="profile-card">
+        <div class="panel-section-title">Project lead</div>
+        <select class="pd-in" onchange="pdSetLead(this.value)">${leadOpts}</select>
+        <div class="panel-section-title" style="margin-top:1.5rem;">Team leads (${leads.length})</div>
+        ${leadsHtml}
+        <div class="pd-add" style="margin-top:.75rem;"><select id="pd-add-lead"><option value="">Add a team lead…</option>${freeStaff.map(staffOpt).join('')}</select><button class="btn-secondary" onclick="pdAddTeamLead()">Add</button></div>
+        <p class="td-sub" style="white-space:normal;">Leads must be portal team members. Annotators can come from the Talent Pool or the team.</p>
+      </div>
+    </div>`;
+  }
+
+  // ── Requirements & matches ──
+  function pdReq(p) {
+    const onTalent = new Set(pdRows().map(r => r.talent_pool_id).filter(Boolean));
+    const scored = allTalentPool.filter(c => c.status !== 'Inactive' && !onTalent.has(c.id))
+      .map(c => ({ c, s: computeMatchScore(p, c) })).filter(x => x.s != null).sort((a, b) => b.s - a.s).slice(0, 8);
+    const f = (label, id, val, ph) => `<div class="action-field"><label>${label}</label><input type="text" id="${id}" value="${esc(val || '')}" placeholder="${ph}"></div>`;
+    return `<div class="pd-grid">
+      <div class="profile-card">
+        <div class="panel-section-title">Best matches in the Talent Pool</div>
+        ${scored.length ? scored.map(x => `<div class="pd-person"><span class="row-avatar">${esc(initialsOf(x.c.full_name))}</span>
+          <div class="pp-main"><div class="dr-name">${esc(x.c.full_name)}</div><div class="dr-sub">${esc(x.c.country || '')}</div></div>
+          <span class="badge primary">${x.s}%</span><button class="btn-secondary" onclick="pdAddFromMatch(${x.c.id})">Add as annotator</button></div>`).join('')
+          : '<p class="td-sub" style="white-space:normal;">No candidates to suggest. Set requirements on the right, or everyone eligible is already on the project.</p>'}
+      </div>
+      <div class="profile-card">
+        <div class="panel-section-title">Requirements (used for matching)</div>
+        <div class="action-row">
+          ${f('Required skills (comma-separated)', 'pd-r-skills', p.required_skills, 'e.g. Python, Annotation')}
+          ${f('Required country', 'pd-r-country', p.required_country, 'e.g. Kenya')}
+          ${f('Min. years of experience', 'pd-r-exp', p.min_experience, 'e.g. 2')}
+          ${f('Required languages (comma-separated)', 'pd-r-lang', p.required_languages, 'e.g. English, French')}
+          <div><button class="btn-save" onclick="pdSaveReq()">Save requirements</button></div>
+        </div>
+      </div>
+    </div>`;
+  }
+  async function pdSaveReq() {
+    const g = id => pdEl(id).value.trim() || null;
+    if (await pdUpdateProject({ required_skills: g('pd-r-skills'), required_country: g('pd-r-country'), min_experience: g('pd-r-exp'), required_languages: g('pd-r-lang') }, 'Updated project requirements')) pdRender();
+  }
+  async function pdAddFromMatch(talentId) {
+    if (await pdInsertMember({ project_id: PD.id, member_type: 'Annotator', talent_pool_id: talentId })) pdRender();
+  }
+
+  // ── Updates (notes + automatic activity) ──
+  function pdUpdatesShell() {
+    return `<div class="profile-card">
+      <div class="panel-section-title">Updates</div>
+      <textarea class="pd-in" id="pd-upd-input" style="min-height:80px;" placeholder="Post an update for the project team…"></textarea>
+      <div style="margin:.75rem 0 1.25rem;"><button class="btn-save" onclick="pdPostUpdate()">Post update</button></div>
+      <div id="pd-upd"><span class="spinner"></span></div>
+    </div>`;
+  }
+  async function pdPostUpdate() {
+    const body = pdEl('pd-upd-input').value.trim(); if (!body) return;
+    const { error } = await sb.from('project_notes').insert({ project_id: PD.id, author_id: currentUser.id, body });
+    if (error) { alert('Error posting update: ' + error.message); return; }
+    pdEl('pd-upd-input').value = '';
+    pdLoadUpdates();
+  }
+  async function pdLoadUpdates() {
+    const [n, a] = await Promise.all([
+      sb.from('project_notes').select('*').eq('project_id', PD.id).order('created_at', { ascending: false }),
+      sb.from('activity_log').select('*').eq('related_table', 'projects').eq('related_id', String(PD.id)).order('created_at', { ascending: false }).limit(100)
+    ]);
+    const box = pdEl('pd-upd'); if (!box) return;
+    const p = pdProject();
+    const items = [
+      ...(n.data || []).map(x => ({ at: x.created_at, who: asgName(x.author_id), text: x.body, note: true })),
+      ...(a.data || []).map(x => ({ at: x.created_at, who: asgName(x.team_member_id), text: x.detail || x.action_type, note: false })),
+      { at: p.created_at, who: '', text: 'Project created', note: false }
+    ].sort((x, y) => new Date(y.at) - new Date(x.at));
+    box.innerHTML = `<div class="timeline">${items.map(i => `<div class="timeline-item"><div class="timeline-dot" style="${i.note ? '' : 'background:var(--border);'}"></div><div>
+      <div class="timeline-date">${fmtDateTime(i.at)}${i.who && i.who !== '—' ? ' · ' + esc(i.who) : ''}</div>
+      <div class="timeline-label" style="${i.note ? '' : 'font-weight:500;color:var(--fg2);'}white-space:pre-wrap;">${esc(i.text)}</div></div></div>`).join('')}</div>`;
+  }
+
+  // ── Files ──
+  function pdFilesShell() {
+    return `<div class="profile-card">
+      <div class="panel-section-title">Project files</div>
+      <div class="pd-add"><input type="file" id="pd-file-input" style="flex:1;"><button class="btn-primary" style="width:auto;margin:0;" onclick="pdUploadFile()">Upload</button></div>
+      <div id="pd-files"><span class="spinner"></span></div>
+    </div>`;
+  }
+  async function pdLoadFiles() {
+    const { data, error } = await sb.from('project_files').select('*').eq('project_id', PD.id).order('uploaded_at', { ascending: false });
+    const box = pdEl('pd-files'); if (!box) return;
+    if (error) { box.innerHTML = '<p style="color:var(--red);">Could not load files.</p>'; return; }
+    box.innerHTML = (data && data.length) ? data.map(f => `<div class="pd-person"><div class="pp-main"><div class="dr-name">${esc(f.file_path.split('/').pop().replace(/^\d+-/, ''))}</div>
+      <div class="dr-sub">${esc(asgName(f.uploaded_by))} · ${fmtDateTime(f.uploaded_at)}</div></div>
+      <button class="btn-secondary" onclick="downloadFile('project-files','${esc(f.file_path)}')">Download</button></div>`).join('')
+      : '<p class="td-sub">No files uploaded yet.</p>';
+  }
+  async function pdUploadFile() {
+    const file = pdEl('pd-file-input').files[0]; if (!file) { alert('Choose a file first.'); return; }
+    const path = `${PD.id}/${Date.now()}-${file.name}`;
+    const up = await sb.storage.from('project-files').upload(path, file, { upsert: true });
+    if (up.error) { alert('Upload failed: ' + up.error.message); return; }
+    const { error } = await sb.from('project_files').insert({ project_id: PD.id, file_path: path, uploaded_by: currentUser.id });
+    if (error) { alert('Error saving file record: ' + error.message); return; }
+    logActivity('project_file_uploaded', `Uploaded "${file.name}" to project "${pdProject().name}"`, 'projects', PD.id);
+    pdEl('pd-file-input').value = '';
+    pdLoadFiles();
+  }
 
   // ── Boot ──────────────────────────────────────────────────────
   
