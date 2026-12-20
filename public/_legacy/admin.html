@@ -2714,7 +2714,7 @@ window.addEventListener('beforeunload', () => {
     subscribeMemberStatus();
     subscribeApplicationsRealtime();
     subscribeTalentRealtime();
-    checkAndResumeTodaySession();
+    checkAndResumeTodaySession().finally(() => { trkResumed = true; trkPingExt(); });
     loadTasks();
     loadEmailTemplates();
     loadAnnouncements();
@@ -6954,7 +6954,7 @@ let mpeCurrentId = null;
     task_created: 'Task created', project_created: 'Project created', project_status_change: 'Project status',
     leave_requested: 'Leave requested', leave_approved: 'Leave approved', document_uploaded: 'Document uploaded',
     cms_edit: 'Website edit', cms_create: 'Website create', cms_delete: 'Website delete', cms_upload: 'Website upload',
-    cms_publish: 'Website publish', cms_discard: 'Website discard'
+    cms_publish: 'Website publish', cms_discard: 'Website discard', ext_time_report: 'Extension timer'
   };
   function actionLabel(t) {
     if (ACTION_LABELS[t]) return ACTION_LABELS[t];
@@ -7978,17 +7978,86 @@ let mpeCurrentId = null;
   // The browser extension (only needed for outside sites). It answers "hello" and announces changes.
   function trkPingExt() {
     try {
-      window.postMessage({ source: 'diraflow-page', type: 'hello', rules: TRK.rules, enabled: trkOn(), origin: location.origin },
+      window.postMessage({ source: 'diraflow-page', type: 'hello', rules: TRK.rules, enabled: trkOn(), origin: location.origin, clocked: !!currentActivitySessionId, onBreak: !!isOnBreak },
         location.protocol === 'file:' || location.origin === 'null' ? '*' : location.origin);
     } catch (e) {}
   }
   window.addEventListener('message', e => {
     const d = e.data;
-    if (e.source !== window || !d || d.source !== 'diraflow-tracker' || d.type !== 'state') return;
+    if (e.source !== window || !d || d.source !== 'diraflow-tracker') return;
+    if (d.type === 'report') { trkHandleReports(d.items); return; }
+    if (d.type === 'command') { trkRunCommand(d); return; }
+    if (d.type !== 'state') return;
     TRK.ext = { onAllowed: !!d.onAllowed, focusedIsPortal: !!d.focusedIsPortal, idleFrom: typeof d.idleFrom === 'number' ? d.idleFrom : null };
     TRK.extSeen = Date.now();
     if (currentActivitySessionId && trkOn()) trkRefresh();
   });
+  // ── the extension's work timer: when it stops, it reports the stretch here and it is written to the activity log ──
+  const TRK_REASON_TEXT = {
+    left: 'left the work page', idle: 'computer went idle', break: 'break started', clocked_out: 'clocked out',
+    portal_closed: 'portal was closed', tracking_off: 'tracking was turned off', gap: 'browser closed or computer asleep'
+  };
+  const trkBusy = new Set();
+  function trkHms(s) {
+    s = Math.max(0, Math.round(Number(s) || 0));
+    return [Math.floor(s / 3600), Math.floor(s % 3600 / 60), s % 60].map(n => String(n).padStart(2, '0')).join(':');
+  }
+  function trkSeenIds() { try { return JSON.parse(localStorage.getItem('trk_reported') || '[]'); } catch (e) { return []; } }
+  function trkRememberId(id, on) {
+    try { const a = trkSeenIds().filter(x => x !== id); if (on) a.push(id); localStorage.setItem('trk_reported', JSON.stringify(a.slice(-200))); } catch (e) {}
+  }
+  async function trkHandleReports(items) {
+    if (!currentUser || !Array.isArray(items)) return;
+    const saved = [];
+    for (const it of items.slice(0, 50)) {
+      const secs = Math.round(Number(it && it.seconds));
+      if (!it || typeof it.id !== 'string' || !(secs > 0) || secs > 86400) continue;
+      if (trkBusy.has(it.id)) continue;                                   // already being saved
+      if (trkSeenIds().indexOf(it.id) >= 0) { saved.push(it.id); continue; }   // saved earlier (the confirmation was lost)
+      trkBusy.add(it.id); trkRememberId(it.id, true);
+      const at = new Date(Number(it.at));
+      const when = isNaN(at.getTime()) ? '' : ' at ' + at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const { error } = await sb.from('activity_log').insert({
+        team_member_id: currentUser.id, action_type: 'ext_time_report',
+        detail: 'Extension timer stopped' + when + ' (' + (TRK_REASON_TEXT[it.reason] || 'stopped') + '): ' + trkHms(secs) + ' · today ' + trkHms(it.today),
+        related_table: 'extension', related_id: it.id
+      });
+      trkBusy.delete(it.id);
+      if (error) { trkRememberId(it.id, false); console.warn('Could not save the extension timer report:', error.message); continue; }
+      saved.push(it.id);
+    }
+    if (saved.length) {
+      try { window.postMessage({ source: 'diraflow-page', type: 'ack', ids: saved }, location.protocol === 'file:' || location.origin === 'null' ? '*' : location.origin); } catch (e) {}
+    }
+  }
+  // ── Clock In / Clock Out pressed in the extension's popup: do exactly what the portal's own button does ──
+  let trkResumed = false;                                       // true once the session restore after sign-in has finished
+  const trkCmdSeen = new Set();
+  async function trkRunCommand(cmd) {
+    if (!cmd || typeof cmd.id !== 'string' || (cmd.action !== 'clock_in' && cmd.action !== 'clock_out')) return;
+    if (trkCmdSeen.has(cmd.id)) return;                         // the same request can arrive twice
+    trkCmdSeen.add(cmd.id);
+    // The portal may still be loading or waiting for a sign-in: wait up to a minute.
+    for (let i = 0; i < 120 && !(currentUser && currentMember && trkResumed); i++) await new Promise(r => setTimeout(r, 500));
+    let result = 'not_ready';
+    if (currentUser && currentMember && trkResumed) {
+      try {
+        if (cmd.action === 'clock_in') {
+          if (currentActivitySessionId) result = 'already';
+          else { await toggleClock(); result = currentActivitySessionId ? 'done' : 'failed'; }
+        } else {
+          if (!currentActivitySessionId) result = 'already';
+          else { await toggleClock(); result = currentActivitySessionId ? 'failed' : 'done'; }
+        }
+      } catch (e) { result = 'failed'; }
+    }
+    try { window.postMessage({ source: 'diraflow-page', type: 'command_done', id: cmd.id, result }, location.protocol === 'file:' || location.origin === 'null' ? '*' : location.origin); } catch (e) {}
+    trkPingExt();
+  }
+  // Lets the extension know the portal is open and whether you are clocked in, also while you are not clocked in
+  // (while clocked in, the 30-second heartbeat does it).
+  setInterval(() => { if (currentUser && (!currentActivitySessionId || !trkOn())) trkPingExt(); }, 30 * 1000);
+
   // Notice page changes and tab switches straight away; the heartbeat also re-checks every 30 seconds.
   setInterval(() => {
     if (!currentActivitySessionId || !trkOn()) return;
@@ -8124,6 +8193,7 @@ let mpeCurrentId = null;
     sessionBreakSeconds = 0;
     isOnBreak = false;
     currentBreakId = null;
+    trkPingExt();                                            // lets the extension stop its timer and report right away
     updateClockToggleButtonUI();
     const breakBtn = document.getElementById('break-toggle-btn');
     if (breakBtn) breakBtn.style.display = 'none';
@@ -8151,6 +8221,7 @@ let mpeCurrentId = null;
       currentBreakId = data.id;
       isOnBreak = true;
       clockStateStartedAt = Date.now();
+      trkPingExt();
       updateBreakButtonUI();
       updateClockDisplay();
       logActivity('break_started', 'Started a break');
@@ -8158,6 +8229,7 @@ let mpeCurrentId = null;
       await sb.from('activity_breaks').update({ end_at: new Date().toISOString() }).eq('id', currentBreakId);
       isOnBreak = false;
       currentBreakId = null;
+      trkPingExt();
       lastUserActivityAt = Date.now();
       clockStateStartedAt = Date.now();
       updateBreakButtonUI();
