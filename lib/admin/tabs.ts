@@ -4,7 +4,7 @@
 export type TabId =
   | 'dashboard' | 'applications' | 'talent' | 'pipeline' | 'tasks' | 'leave' | 'calendar' | 'insights'
   | 'overview' | 'seo' | 'homepage' | 'solutions' | 'industries' | 'team' | 'testimonials' | 'pages' | 'blog' | 'jobs' | 'site' | 'media'
-  | 'members' | 'assignments' | 'activity' | 'reports' | 'security' | 'syshealth';
+  | 'members' | 'assignments' | 'activity' | 'productivity' | 'reports' | 'security' | 'syshealth';
 
 export type TabDef = { id: TabId; label: string; group: 'Overview' | 'Recruitment' | 'Website' | 'Workspace' | 'Administration'; adminOnly?: boolean; native?: boolean };
 
@@ -32,6 +32,7 @@ export const TABS: TabDef[] = [
   { id: 'members', label: 'Members', group: 'Administration', adminOnly: true },
   { id: 'assignments', label: 'Assignments', group: 'Administration', adminOnly: true },
   { id: 'activity', label: 'Activity', group: 'Administration', adminOnly: true },
+  { id: 'productivity', label: 'Productivity', group: 'Administration', adminOnly: true },
   { id: 'reports', label: 'Reports', group: 'Administration', adminOnly: true },
   { id: 'security', label: 'Security', group: 'Administration', adminOnly: true },
   { id: 'syshealth', label: 'System Health', group: 'Administration', adminOnly: true },

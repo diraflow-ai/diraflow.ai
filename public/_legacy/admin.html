@@ -319,6 +319,23 @@
   .s-live-nosig   { background: var(--red-dim);    color: var(--red); }
   .s-live-online  { background: var(--teal-dim);   color: var(--teal); }
   .s-live-offpage { background: var(--bg2); color: var(--fg2); box-shadow: inset 0 0 0 1px var(--border); }
+  .prod-chip { display: inline-block; min-width: 2.6rem; text-align: center; padding: .15rem .5rem; border-radius: 999px; font-weight: 700; font-size: .78rem; font-variant-numeric: tabular-nums; }
+  .prod-hi  { background: var(--green-dim); color: var(--green); }
+  .prod-mid { background: var(--orange-dim); color: var(--orange); }
+  .prod-lo  { background: rgba(220,38,38,.12); color: #dc2626; }
+  #prd-stats .stat-num { font-size: 1.6rem; white-space: nowrap; }
+  .prd-note { font-size: .8rem; color: var(--fg2); margin: -.25rem 0 1.25rem; line-height: 1.5; }
+  .prd-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1rem 1.25rem; margin-bottom: 1.5rem; }
+  .prd-card h3 { font-size: .9rem; margin: 0 0 .75rem; }
+  .prd-chart { position: relative; height: 220px; }
+  .prd-empty { color: var(--fg2); font-size: .85rem; padding: 1.5rem 0; text-align: center; }
+  .prd-bar { display: inline-block; vertical-align: middle; width: 70px; height: 6px; border-radius: 99px; background: var(--bg2); overflow: hidden; margin-left: .5rem; }
+  .prd-bar i { display: block; height: 100%; border-radius: 99px; background: var(--green); }
+  .prd-bar i.mid { background: var(--orange); } .prd-bar i.lo { background: #dc2626; }
+  .prd-err { color: #dc2626; font-size: .85rem; margin-bottom: 1rem; display: none; }
+  #panel-productivity tr.prd-pick { cursor: pointer; }
+  #panel-productivity tr.prd-total td { background: var(--bg2); font-weight: 700; }
+  #panel-productivity .prd-more { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .75rem 1rem; font-size: .8rem; color: var(--fg2); }
   .trk-card { margin: 0 0 1rem; background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
   .trk-card > summary { cursor: pointer; padding: .75rem 1rem; font-weight: 700; font-size: .9rem; list-style: none; display: flex; gap: .6rem; align-items: center; }
   .trk-card > summary::-webkit-details-marker { display: none; }
@@ -790,6 +807,7 @@ tbody tr.clickable:hover{ background:var(--bg2); }
 #tab-btn-insights{--ic:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M4%2020V10M10%2020V4M16%2020v-7M22%2020H2'/%3E%3C/svg%3E");order:24;}
 #tab-btn-members{--ic:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='12'%20cy='8'%20r='4'/%3E%3Cpath%20d='M4%2021c0-4%203.6-7%208-7s8%203%208%207'/%3E%3C/svg%3E");order:31;}
 #tab-btn-assignments{--ic:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Crect%20x='3'%20y='7'%20width='18'%20height='13'%20rx='2'/%3E%3Cpath%20d='M9%207V5a2%202%200%200%201%202-2h2a2%202%200%200%201%202%202v2M3%2013h18'/%3E%3C/svg%3E");order:32;}
+#tab-btn-productivity{--ic:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M3%2017l6-6%204%204%208-8'/%3E%3Cpath%20d='M14%207h7v7'/%3E%3C/svg%3E")}
 #tab-btn-activity{--ic:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M22%2012h-4l-3%209L9%203l-3%209H2'/%3E%3C/svg%3E");order:33;}
 #tab-btn-reports{--ic:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M14%203H6a2%202%200%200%200-2%202v14a2%202%200%200%200%202%202h12a2%202%200%200%200%202-2V9z'/%3E%3Cpath%20d='M8%2017v-3M12%2017v-6M16%2017v-4'/%3E%3C/svg%3E");order:34;}
 #tab-btn-security{--ic:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M12%203%204%206v6c0%205%203.4%208.4%208%209%204.6-.6%208-4%208-9V6z'/%3E%3C/svg%3E");order:35;}
@@ -1081,6 +1099,7 @@ textarea.pd-in{min-height:110px;resize:vertical}
     <button class="tab-btn" id="tab-btn-members" onclick="switchTab('members')" style="display:none;">Members</button>
     <button class="tab-btn" id="tab-btn-assignments" onclick="switchTab('assignments')" style="display:none;">Assignments</button>
     <button class="tab-btn" id="tab-btn-activity" onclick="switchTab('activity')" style="display:none;">Activity</button>
+    <button class="tab-btn" id="tab-btn-productivity" onclick="switchTab('productivity')" style="display:none;">Productivity</button>
     <button class="tab-btn" id="tab-btn-security" onclick="switchTab('security')" style="display:none;">Security</button>
     <button class="tab-btn" id="tab-btn-reports" onclick="switchTab('reports')" style="display:none;">Reports</button>
     <button class="tab-btn" id="tab-btn-syshealth" onclick="switchTab('syshealth')" style="display:none;">System Health</button>
@@ -1434,6 +1453,69 @@ textarea.pd-in{min-height:110px;resize:vertical}
           <thead><tr><th>Member</th><th>Type</th><th>Dates</th><th>Days</th><th>Reason</th><th>Status</th><th></th></tr></thead>
           <tbody id="leave-tbody"></tbody>
         </table>
+      </div>
+    </div>
+    <!-- ═══════════ PRODUCTIVITY TAB (admin only) ═══════════ -->
+    <div class="tab-panel" id="panel-productivity">
+      <div class="section-header">
+        <h2>Productivity <span class="td-sub" id="prd-range-label" style="font-weight:600;"></span></h2>
+        <span style="display:flex;gap:.5rem;flex-wrap:wrap;">
+          <button class="btn-secondary" onclick="prdExport('members')">⬇ Members CSV</button>
+          <button class="btn-secondary" onclick="prdExport('reports')">⬇ Reports CSV</button>
+          <button class="btn-refresh" onclick="loadProductivity()">↻ Refresh</button>
+        </span>
+      </div>
+      <div class="filters-row">
+        <select class="filter-select" id="prd-member" onchange="prdPickMember(this.value)"><option value="">All members</option></select>
+        <select class="filter-select" id="prd-range" onchange="prdRangeChanged()">
+          <option value="today">Today</option>
+          <option value="yesterday">Yesterday</option>
+          <option value="7d" selected>Last 7 days</option>
+          <option value="30d">Last 30 days</option>
+          <option value="month">This month</option>
+          <option value="custom">Custom range…</option>
+        </select>
+        <span class="act-range" id="prd-range-custom" style="display:none;">
+          <input type="date" id="prd-range-from" onchange="prdRangeChanged()">
+          <span class="td-sub">to</span>
+          <input type="date" id="prd-range-to" onchange="prdRangeChanged()">
+        </span>
+      </div>
+      <div class="prd-note">Reported by the Diraflow browser extension each time an employee's timer stops. A minute counts as active with at least 3 key presses and clicks; <b>productivity = active minutes ÷ measured minutes</b>. Only counts are stored, never which keys or what was clicked. It measures input activity, not the quality of the work.</div>
+      <div class="prd-err" id="prd-error"></div>
+      <div id="prd-loading"><span class="spinner"></span></div>
+      <div id="prd-content" style="display:none;">
+        <div class="stats-row" id="prd-stats"></div>
+        <div class="prd-card">
+          <h3>Productivity by day</h3>
+          <div class="prd-chart" id="prd-chart-wrap"><canvas id="prd-chart"></canvas></div>
+          <div class="prd-empty" id="prd-chart-empty" style="display:none;">No reports in this range yet.</div>
+        </div>
+        <div class="section-header"><h2 style="font-size:.95rem;">By member</h2></div>
+        <div class="table-wrap" style="margin-bottom:1.5rem;">
+          <table>
+            <thead><tr id="prd-member-head">
+              <th class="sortable" data-sort="member" onclick="prdSortBy('member')">Member<span class="sort-ind"></span></th>
+              <th class="sortable" data-sort="pct" onclick="prdSortBy('pct')">Productivity<span class="sort-ind"></span></th>
+              <th class="sortable" data-sort="windows" onclick="prdSortBy('windows')">Measured min<span class="sort-ind"></span></th>
+              <th class="sortable" data-sort="active" onclick="prdSortBy('active')">Active min<span class="sort-ind"></span></th>
+              <th class="sortable" data-sort="keys" onclick="prdSortBy('keys')">Key presses<span class="sort-ind"></span></th>
+              <th class="sortable" data-sort="clicks" onclick="prdSortBy('clicks')">Clicks<span class="sort-ind"></span></th>
+              <th class="sortable" data-sort="seconds" onclick="prdSortBy('seconds')">Time tracked<span class="sort-ind"></span></th>
+              <th class="sortable" data-sort="reports" onclick="prdSortBy('reports')">Reports<span class="sort-ind"></span></th>
+              <th class="sortable" data-sort="last" onclick="prdSortBy('last')">Last report<span class="sort-ind"></span></th>
+            </tr></thead>
+            <tbody id="prd-member-tbody"></tbody>
+          </table>
+        </div>
+        <div class="section-header"><h2 style="font-size:.95rem;">Reports from the extension</h2></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Ended</th><th>Member</th><th>Length</th><th>Productivity</th><th>Measured min</th><th>Active min</th><th>Key presses</th><th>Clicks</th></tr></thead>
+            <tbody id="prd-report-tbody"></tbody>
+          </table>
+          <div class="prd-more" id="prd-more"></div>
+        </div>
       </div>
     </div>
     <!-- ═══════════ SYSTEM HEALTH TAB (admin only) ═══════════ -->
@@ -2233,7 +2315,7 @@ textarea.pd-in{min-height:110px;resize:vertical}
   // Bulk-selection state, keyed by table name ('applications' | 'talent')
   const selection = { applications: new Set(), talent: new Set() };
 
-  const loadedTabs = { applications:false, talent:false, members:false, assignments:false, insights:false, activity:false, tasks:false, templates:false, security:false, leave:false, calendar:false, syshealth:false };
+  const loadedTabs = { applications:false, talent:false, members:false, assignments:false, insights:false, activity:false, productivity:false, tasks:false, templates:false, security:false, leave:false, calendar:false, syshealth:false };
   let allEmailTemplates = [];
   let insightsCharts = {};
   const CHART_PALETTE = ['#F26522','#0F4C5C','#F5B50A','#10B981','#EF4444','#8B5CF6','#6B7280'];
@@ -2699,6 +2781,7 @@ window.addEventListener('beforeunload', () => {
     document.getElementById('tab-btn-members').style.display     = isAdmin ? 'inline-block' : 'none';
     document.getElementById('tab-btn-assignments').style.display = isAdmin ? 'inline-block' : 'none';
     document.getElementById('tab-btn-activity').style.display    = isAdmin ? 'inline-block' : 'none';
+    document.getElementById('tab-btn-productivity').style.display = isAdmin ? 'inline-block' : 'none';
     document.getElementById('tab-btn-security').style.display    = isAdmin ? 'inline-block' : 'none';
     document.getElementById('tab-btn-reports').style.display     = isAdmin ? 'inline-block' : 'none';
     document.getElementById('tab-btn-syshealth').style.display    = isAdmin ? 'inline-block' : 'none';
@@ -3198,6 +3281,184 @@ async function exportInsightsPDF() {
 
 
 
+  // ═══════════ PRODUCTIVITY TAB (admin only) ═══════════
+  // Shows what the browser extension reports when an employee's timer stops (table activity_productivity).
+  // Productivity % = active minutes ÷ measured minutes. A minute is active with at least 3 key presses plus clicks.
+  let prdMembers = [], prdRows = [], prdShown = 50, prdSort = { key: 'pct', dir: -1 }, prdChart = null, prdTimer = null, prdSeq = 0;
+  const prdPct = (active, windows) => windows > 0 ? Math.round(100 * active / windows) : null;
+  const prdLevel = p => p >= 60 ? 'hi' : p >= 30 ? 'mid' : 'lo';
+  const prdChip = p => p == null ? '<span class="td-sub">—</span>' : '<span class="prod-chip prod-' + prdLevel(p) + '">' + p + '%</span>';
+  const prdNum = n => Number(n || 0).toLocaleString();
+  const prdDur = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? h + 'h ' + m + 'm' : (m || !s ? m + 'm' : '<1m'); };
+  function prdRange() {
+    const sel = document.getElementById('prd-range');
+    const key = sel ? sel.value : '7d';
+    const n = new Date();
+    const t0 = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+    let start = t0, end = activityAddDays(t0, 1);
+    if (key === 'yesterday') { start = activityAddDays(t0, -1); end = t0; }
+    else if (key === '7d') start = activityAddDays(t0, -6);
+    else if (key === '30d') start = activityAddDays(t0, -29);
+    else if (key === 'month') start = new Date(t0.getFullYear(), t0.getMonth(), 1);
+    else if (key === 'custom') {
+      const f = document.getElementById('prd-range-from').value, t = document.getElementById('prd-range-to').value;
+      let a = f ? activityParseDay(f) : new Date(2000, 0, 1), b = t ? activityParseDay(t) : t0;
+      if (a > b) { const x = a; a = b; b = x; }
+      start = a; end = activityAddDays(b, 1);
+    }
+    const last = activityAddDays(end, -1);
+    const fmt = d => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    const label = key === 'today' ? 'Today' : key === 'yesterday' ? 'Yesterday' : (start.getTime() === last.getTime() ? fmt(start) : fmt(start) + ' – ' + fmt(last));
+    return { key, start, end, label };
+  }
+  function prdAgg(rows) {
+    const a = { seconds: 0, keys: 0, clicks: 0, windows: 0, active: 0, reports: 0, last: 0 };
+    for (const x of rows) {
+      a.seconds += x.seconds || 0; a.keys += x.keys || 0; a.clicks += x.clicks || 0; a.windows += x.windows || 0; a.active += x.active_windows || 0; a.reports++;
+      const t = Date.parse(x.ended_at) || 0; if (t > a.last) a.last = t;
+    }
+    a.pct = prdPct(a.active, a.windows);
+    return a;
+  }
+  function prdRangeChanged() {
+    const custom = document.getElementById('prd-range').value === 'custom';
+    document.getElementById('prd-range-custom').style.display = custom ? 'inline-flex' : 'none';
+    if (custom) {
+      const f = document.getElementById('prd-range-from'), t = document.getElementById('prd-range-to');
+      if (!f.value && !t.value) { const n = new Date(); t.value = dayKey(n); f.value = dayKey(activityAddDays(n, -6)); }
+    }
+    prdShown = 50; loadProductivity();
+  }
+  function prdPickMember(id) {
+    const sel = document.getElementById('prd-member'); if (sel.value !== (id || '')) sel.value = id || '';
+    prdShown = 50; renderProductivity();
+  }
+  function prdSortBy(key) {
+    prdSort = { key, dir: prdSort.key === key ? -prdSort.dir : (key === 'member' ? 1 : -1) };
+    renderProductivity();
+  }
+  function prdMore() { prdShown += 50; renderProductivity(); }
+  async function loadProductivity(silent) {
+    const seq = ++prdSeq;
+    const loading = document.getElementById('prd-loading'), content = document.getElementById('prd-content'), err = document.getElementById('prd-error');
+    if (!silent) loading.style.display = 'block';
+    err.style.display = 'none';
+    const r = prdRange();
+    if (!prdMembers.length) {
+      const m = await sb.from('team_members').select('id,email,role,active,avatar_url');
+      if (!m.error && m.data) {
+        prdMembers = m.data.slice().sort((a, b) => (a.email || '').localeCompare(b.email || ''));
+        const sel = document.getElementById('prd-member'), keep = sel.value;
+        sel.innerHTML = '<option value="">All members</option>' + prdMembers.map(x => '<option value="' + esc(x.id) + '">' + esc(x.email) + '</option>').join('');
+        sel.value = keep;
+      }
+    }
+    let all = [], from = 0, failed = null;
+    while (all.length < 30000) {
+      const q = await sb.from('activity_productivity').select('id,team_member_id,session_id,ended_at,seconds,keys,clicks,windows,active_windows')
+        .gte('ended_at', r.start.toISOString()).lt('ended_at', r.end.toISOString())
+        .order('ended_at', { ascending: false }).range(from, from + 999);
+      if (q.error) { failed = q.error; break; }
+      all = all.concat(q.data || []);
+      if (!q.data || q.data.length < 1000) break;
+      from += 1000;
+    }
+    if (seq !== prdSeq) return;                                  // a newer load has started
+    loading.style.display = 'none';
+    if (failed) {
+      err.textContent = 'Could not load productivity: ' + failed.message; err.style.display = 'block';
+      if (!prdRows.length) { content.style.display = 'none'; return; }
+    } else { prdRows = all; }
+    content.style.display = 'block'; loadedTabs.productivity = true;
+    renderProductivity();
+    if (!prdTimer) prdTimer = setInterval(() => {
+      const p = document.getElementById('panel-productivity');
+      if (p && p.classList.contains('active') && document.visibilityState === 'visible') loadProductivity(true);
+    }, 30000);
+  }
+  function prdFiltered() {
+    const id = document.getElementById('prd-member').value;
+    return id ? prdRows.filter(x => x.team_member_id === id) : prdRows;
+  }
+  function prdMemberRows() {
+    const id = document.getElementById('prd-member').value;
+    const by = {}; prdRows.forEach(x => { (by[x.team_member_id] = by[x.team_member_id] || []).push(x); });
+    const ids = new Set(prdMembers.filter(m => m.active !== false).map(m => m.id)); Object.keys(by).forEach(k => ids.add(k));
+    const list = [...ids].filter(k => !id || k === id).map(k => {
+      const m = prdMembers.find(x => x.id === k) || { id: k, email: 'Unknown member' };
+      return Object.assign({ m }, prdAgg(by[k] || []));
+    });
+    const s = prdSort, d = s.dir;
+    list.sort((a, b) => {
+      if (s.key === 'member') return d * (a.m.email || '').localeCompare(b.m.email || '');
+      if (s.key === 'pct' && (a.pct == null) !== (b.pct == null)) return a.pct == null ? 1 : -1;       // no measured minutes: always last
+      return d * ((a[s.key] || 0) - (b[s.key] || 0)) || (a.m.email || '').localeCompare(b.m.email || '');
+    });
+    return list;
+  }
+  function renderProductivity() {
+    const r = prdRange(), rows = prdFiltered(), tot = prdAgg(rows);
+    document.getElementById('prd-range-label').textContent = r.label;
+    // headline numbers
+    const card = (num, label) => '<div class="stat-card"><div class="stat-num">' + num + '</div><div class="stat-label">' + label + '</div></div>';
+    const people = new Set(rows.map(x => x.team_member_id)).size;
+    document.getElementById('prd-stats').innerHTML =
+      card(tot.pct == null ? '—' : tot.pct + '%', 'Productivity') +
+      card(prdNum(tot.active) + ' <span style="font-size:.9rem;font-weight:600;">of ' + prdNum(tot.windows) + '</span>', 'Active minutes') +
+      card(prdNum(tot.keys), 'Key presses') + card(prdNum(tot.clicks), 'Mouse clicks') +
+      card(prdDur(tot.seconds), 'Time tracked') + card(people, people === 1 ? 'Person measured' : 'People measured');
+    // by day
+    const byDay = {}; rows.forEach(x => { const k = dayKey(x.ended_at); (byDay[k] = byDay[k] || []).push(x); });
+    let days = Object.keys(byDay).sort(); if (days.length > 60) days = days.slice(-60);
+    const vals = days.map(k => prdAgg(byDay[k]).pct);
+    const wrap = document.getElementById('prd-chart-wrap'), empty = document.getElementById('prd-chart-empty');
+    if (prdChart) { prdChart.destroy(); prdChart = null; }
+    const hasVals = vals.some(v => v != null);
+    wrap.style.display = hasVals && window.Chart ? 'block' : 'none'; empty.style.display = hasVals ? 'none' : 'block';
+    if (hasVals && window.Chart) {
+      const colour = v => v == null ? '#94a3b8' : v >= 60 ? '#059669' : v >= 30 ? '#d97706' : '#dc2626';
+      prdChart = new Chart(document.getElementById('prd-chart'), {
+        type: 'bar',
+        data: { labels: days.map(k => { const [y, m, dd] = k.split('-').map(Number); return new Date(y, m - 1, dd).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); }),
+                datasets: [{ label: 'Productivity %', data: vals, backgroundColor: vals.map(colour), borderRadius: 4 }] },
+        options: { responsive: true, maintainAspectRatio: false, animation: false, plugins: { legend: { display: false } }, scales: { y: { min: 0, max: 100, ticks: { callback: v => v + '%' } } } }
+      });
+    }
+    // by member
+    const mem = prdMemberRows();
+    const head = document.getElementById('prd-member-head');
+    head.querySelectorAll('th').forEach(th => { const on = th.dataset.sort === prdSort.key; th.classList.toggle('sorted', on); const i = th.querySelector('.sort-ind'); if (i) i.textContent = on ? (prdSort.dir > 0 ? ' ▲' : ' ▼') : ''; });
+    const when = t => t ? new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
+    document.getElementById('prd-member-tbody').innerHTML = mem.length ? mem.map(x =>
+      '<tr class="prd-pick" onclick="prdPickMember(\'' + esc(x.m.id) + '\')" title="Show only this person">' +
+      '<td class="td-name"><span class="row-avatar">' + memberAvatarContent(x.m) + '</span>' + esc(x.m.email) + '</td>' +
+      '<td>' + prdChip(x.pct) + (x.pct == null ? '' : '<span class="prd-bar"><i class="' + prdLevel(x.pct) + '" style="width:' + x.pct + '%"></i></span>') + '</td>' +
+      '<td>' + (x.reports ? prdNum(x.windows) : '—') + '</td><td>' + (x.reports ? prdNum(x.active) : '—') + '</td>' +
+      '<td>' + (x.reports ? prdNum(x.keys) : '—') + '</td><td>' + (x.reports ? prdNum(x.clicks) : '—') + '</td>' +
+      '<td>' + (x.reports ? fmtClock(x.seconds) : '—') + '</td><td>' + (x.reports || '—') + '</td><td>' + when(x.last) + '</td></tr>').join('') +
+      '<tr class="prd-total"><td>Total</td><td>' + prdChip(tot.pct) + '</td><td>' + prdNum(tot.windows) + '</td><td>' + prdNum(tot.active) + '</td><td>' + prdNum(tot.keys) + '</td><td>' + prdNum(tot.clicks) + '</td><td>' + fmtClock(tot.seconds) + '</td><td>' + tot.reports + '</td><td></td></tr>'
+      : '<tr><td colspan="9" class="prd-empty">No members to show.</td></tr>';
+    // reports
+    const shown = rows.slice(0, prdShown);
+    document.getElementById('prd-report-tbody').innerHTML = shown.length ? shown.map(x => {
+      const m = prdMembers.find(y => y.id === x.team_member_id);
+      return '<tr><td>' + when(Date.parse(x.ended_at)) + '</td><td class="td-name"><span class="row-avatar">' + memberAvatarContent(m || { email: '?' }) + '</span>' + esc(m ? m.email : 'Unknown member') + '</td>' +
+        '<td>' + fmtClock(x.seconds) + '</td><td>' + prdChip(prdPct(x.active_windows, x.windows)) + '</td><td>' + prdNum(x.windows) + '</td><td>' + prdNum(x.active_windows) + '</td><td>' + prdNum(x.keys) + '</td><td>' + prdNum(x.clicks) + '</td></tr>';
+    }).join('') : '<tr><td colspan="8" class="prd-empty">No reports in this range yet. A report arrives each time an employee\'s extension timer stops.</td></tr>';
+    document.getElementById('prd-more').innerHTML = rows.length ? '<span>Showing ' + shown.length + ' of ' + rows.length + ' reports</span>' + (rows.length > shown.length ? '<button class="btn-secondary" onclick="prdMore()">Load more</button>' : '') : '';
+  }
+  function prdExport(kind) {
+    const r = prdRange(), tag = activityFileTag(r);
+    if (kind === 'members') {
+      const rows = prdMemberRows().map(x => [x.m.email, x.pct == null ? '' : x.pct, x.windows, x.active, x.keys, x.clicks, hrs2(x.seconds), x.reports, x.last ? new Date(x.last).toISOString() : '']);
+      activityDownloadCsv('productivity-members-' + tag + '.csv', ['member', 'productivity_percent', 'measured_minutes', 'active_minutes', 'key_presses', 'mouse_clicks', 'hours_tracked', 'reports', 'last_report'], rows);
+    } else {
+      const rows = prdFiltered().map(x => { const m = prdMembers.find(y => y.id === x.team_member_id); const p = prdPct(x.active_windows, x.windows);
+        return [m ? m.email : 'Unknown', x.ended_at, hrs2(x.seconds), p == null ? '' : p, x.windows, x.active_windows, x.keys, x.clicks]; });
+      activityDownloadCsv('productivity-reports-' + tag + '.csv', ['member', 'ended_at', 'hours', 'productivity_percent', 'measured_minutes', 'active_minutes', 'key_presses', 'mouse_clicks'], rows);
+    }
+  }
+
   // ── Tabs ──────────────────────────────────────────────────────
   function switchTab(name) {
     document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
@@ -3220,6 +3481,7 @@ async function exportInsightsPDF() {
     if (name === 'leave') { if (!loadedTabs.leave) loadLeaveRequests(); else renderLeaveRequests(); }
     if (name === 'calendar') { if (!loadedTabs.calendar) loadCalendarData(); else renderCalendarGrid(); }
     if (name === 'syshealth') { loadSystemHealth(); }
+    if (name === 'productivity') { loadProductivity(); }
     if (name === 'reports') {
       if (!loadedTabs.applications) loadApplications();
       if (!loadedTabs.talent) loadTalentPool();
@@ -7978,7 +8240,7 @@ let mpeCurrentId = null;
   // The browser extension (only needed for outside sites). It answers "hello" and announces changes.
   function trkPingExt() {
     try {
-      window.postMessage({ source: 'diraflow-page', type: 'hello', rules: TRK.rules, enabled: trkOn(), origin: location.origin, clocked: !!currentActivitySessionId, onBreak: !!isOnBreak },
+      window.postMessage({ source: 'diraflow-page', type: 'hello', rules: TRK.rules, enabled: trkOn(), origin: location.origin, clocked: !!currentActivitySessionId, onBreak: !!isOnBreak, sessionId: currentActivitySessionId || null },
         location.protocol === 'file:' || location.origin === 'null' ? '*' : location.origin);
     } catch (e) {}
   }
@@ -8015,6 +8277,18 @@ let mpeCurrentId = null;
       if (trkBusy.has(it.id)) continue;                                   // already being saved
       if (trkSeenIds().indexOf(it.id) >= 0) { saved.push(it.id); continue; }   // saved earlier (the confirmation was lost)
       trkBusy.add(it.id); trkRememberId(it.id, true);
+      // How many key presses and clicks the extension counted (counts only), and how many one-minute windows were active.
+      const num = (v, max) => Math.min(max, Math.max(0, Math.round(Number(v) || 0)));
+      const keys = num(it.keys, 1000000), clicks = num(it.clicks, 1000000), windows = num(it.windows, 1440), active = Math.min(windows, num(it.active, 1440));
+
+      const prodRow = {
+        id: it.id, team_member_id: currentUser.id,
+        session_id: typeof it.sessionId === 'string' && /^[0-9a-f-]{36}$/i.test(it.sessionId) ? it.sessionId : null,
+        ended_at: new Date(Number(it.at) || Date.now()).toISOString(), seconds: secs, keys, clicks, windows, active_windows: active
+      };
+      let pr = await sb.from('activity_productivity').upsert(prodRow, { onConflict: 'id', ignoreDuplicates: true });
+      if (pr.error && pr.error.code === '23503') { prodRow.session_id = null; pr = await sb.from('activity_productivity').upsert(prodRow, { onConflict: 'id', ignoreDuplicates: true }); }
+      if (pr.error) { trkBusy.delete(it.id); trkRememberId(it.id, false); console.warn('Could not save the productivity numbers:', pr.error.message); continue; }
       const at = new Date(Number(it.at));
       const when = isNaN(at.getTime()) ? '' : ' at ' + at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       const { error } = await sb.from('activity_log').insert({
@@ -9755,7 +10029,7 @@ let mpeCurrentId = null;
     dashboard:['Dashboard','Overview'], applications:['Applications','Recruitment'], talent:['Talent Pool','Recruitment'], pipeline:['Pipeline','Recruitment'],
     tasks:['Tasks','Workspace'], leave:['Leave','Workspace'], calendar:['Calendar','Workspace'], insights:['Insights','Workspace'],
     members:['Members','Administration'], assignments:['Assignments','Administration'], activity:['Activity','Administration'],
-    reports:['Reports','Administration'], security:['Security','Administration'], syshealth:['System Health','Administration']
+    productivity:['Productivity','Administration'], reports:['Reports','Administration'], security:['Security','Administration'], syshealth:['System Health','Administration']
   };
   function updatePageTitle(name) {
     const m = PAGE_META[name]; if (!m) return;
